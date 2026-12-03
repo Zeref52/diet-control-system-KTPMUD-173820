@@ -142,4 +142,24 @@ INSERT INTO foods (name, category, serving_size, calories, carbs, protein, fat, 
 ('Bánh giò', 'Món khô', 180, 310, 35, 11, 14, 2, 2, 750, TRUE),
 ('Bánh chưng', 'Món khô', 200, 400, 56, 12, 14, 3, 2, 600, TRUE),
 ('Bánh tét', 'Món khô', 200, 390, 55, 11, 14, 3, 2, 580, TRUE),
-('Bánh pía', 'Tráng miệng', 100, 380, 54, 6, 16, 2, 30, TRUE);
+('Bánh pía', 'Tráng miệng', 100, 380, 54, 6, 16, 2, 30, 40, TRUE),
+('Bánh cuốn nhân thịt', 'Món khô', 250, 330, 45, 13, 9, 2, 3, 720, TRUE),
+('Bánh đa cua', 'Món nước', 450, 420, 58, 22, 12, 3, 5, 1250, TRUE),
+('Miến gà', 'Món nước', 400, 350, 48, 22, 9, 2, 3, 950, TRUE),
+('Miến lươn', 'Món nước', 400, 390, 50, 24, 12, 2, 4, 1100, TRUE),
+('Bánh mì pate', 'Món khô', 180, 410, 48, 14, 18, 2, 4, 850, TRUE),
+('Xôi gấc', 'Món khô', 200, 360, 65, 6, 9, 2, 8, 250, TRUE),
+('Gà rang gừng', 'Món mặn', 200, 300, 5, 29, 18, 1, 2, 850, TRUE),
+('Đậu phụ chiên', 'Món chiên', 150, 240, 8, 14, 17, 2, 1, 500, TRUE),
+('Rau cải luộc', 'Món rau', 200, 45, 7, 3, 0.5, 3, 1, 80, TRUE),
+('Nộm đu đủ', 'Món ăn vặt', 200, 130, 25, 3, 3, 4, 15, 450, TRUE),
+('Sữa đậu nành', 'Đồ uống', 250, 120, 12, 8, 4, 1, 8, 100, TRUE);
+
+-- Đồng bộ đơn vị tính cho thực phẩm
+UPDATE foods
+SET serving_unit = 'ml'
+WHERE category = 'Đồ uống';
+
+UPDATE foods
+SET serving_unit = 'g'
+WHERE category <> 'Đồ uống';

@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS foods (
     name VARCHAR(255) NOT NULL,
     category VARCHAR(100),
     serving_size DECIMAL(8,2) CHECK (serving_size > 0),
+    serving_unit VARCHAR(20) NOT NULL DEFAULT 'g',
     calories DECIMAL(8,2) CHECK (calories >= 0),
     carbs DECIMAL(8,2) CHECK (carbs >= 0),
     protein DECIMAL(8,2) CHECK (protein >= 0),

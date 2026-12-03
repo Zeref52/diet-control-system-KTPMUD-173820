@@ -1,4 +1,6 @@
 require('dotenv').config();
+console.log('[JWT CHECK]', Boolean(process.env.JWT_SECRET));
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');

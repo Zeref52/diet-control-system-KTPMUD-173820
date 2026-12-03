@@ -1,50 +1,87 @@
+
 const express = require('express');
 const router = express.Router();
 
-let mockAlerts = [
-  {
-    alertId: 'alert-001',
-    title: 'Nhắc nhở bữa trưa',
-    message: 'Bạn chưa ghi chép bữa trưa hôm nay.',
-    isRead: false
-  },
-  {
-    alertId: 'alert-002',
-    title: 'Theo dõi dinh dưỡng',
-    message: 'Hãy cập nhật bữa ăn để theo dõi lượng dinh dưỡng.',
-    isRead: true
-  }
-];
+const authMiddleware = require('../middleware/auth.middleware');
+const { pool } = require('../db/database');
+
+router.use(authMiddleware);
 
 // GET /api/alerts
-router.get('/', (req, res) => {
-  res.status(200).json({
-    alerts: mockAlerts,
-    unreadCount: mockAlerts.filter(alert => !alert.isRead).length
-  });
-});
+router.get('/', async (req, res) => {
+  try {
+    const userId = req.user.userId;
 
-// PUT /api/alerts/:alertId/read
-router.put('/:alertId/read', (req, res) => {
-  const alert = mockAlerts.find(
-    alert => alert.alertId === req.params.alertId
-  );
+    const result = await pool.query(
+      `SELECT alert_id, type, title, message, is_read, created_at
+       FROM alerts
+       WHERE user_id = $1
+       ORDER BY created_at DESC`,
+      [userId]
+    );
 
-  if (!alert) {
-    return res.status(404).json({
+    const alerts = result.rows.map(alert => ({
+      alertId: alert.alert_id,
+      type: alert.type,
+      title: alert.title,
+      message: alert.message,
+      isRead: alert.is_read,
+      createdAt: alert.created_at
+    }));
+
+    return res.status(200).json({
+      alerts,
+      unreadCount: alerts.filter(alert => !alert.isRead).length
+    });
+  } catch (error) {
+    console.error('Get alerts error:', error);
+
+    return res.status(500).json({
       error: {
-        message: 'Không tìm thấy cảnh báo',
-        code: 'ALERT_NOT_FOUND'
+        message: 'Không thể lấy danh sách cảnh báo',
+        code: 'GET_ALERTS_ERROR'
       }
     });
   }
+});
 
-  alert.isRead = true;
+// PUT /api/alerts/:alertId/read
+router.put('/:alertId/read', async (req, res) => {
+  try {
+    const userId = req.user.userId;
+    const { alertId } = req.params;
 
-  res.status(200).json({
-    message: 'Đã đánh dấu cảnh báo là đã đọc',
-    alertId: alert.alertId
-  });
+    const result = await pool.query(
+      `UPDATE alerts
+       SET is_read = TRUE
+       WHERE alert_id = $1 AND user_id = $2
+       RETURNING alert_id`,
+      [alertId, userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: {
+          message: 'Không tìm thấy cảnh báo',
+          code: 'ALERT_NOT_FOUND'
+        }
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Đã đánh dấu cảnh báo là đã đọc',
+      alertId: result.rows[0].alert_id
+    });
+  } catch (error) {
+    console.error('Mark alert read error:', error);
+
+    return res.status(500).json({
+      error: {
+        message: 'Không thể cập nhật cảnh báo',
+        code: 'UPDATE_ALERT_ERROR'
+      }
+    });
+  }
 });
 
 module.exports = router;
