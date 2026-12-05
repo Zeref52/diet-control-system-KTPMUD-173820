@@ -64,8 +64,11 @@ app.use((req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`API Gateway đang chạy tại http://localhost:${PORT}`);
-});
+// Chỉ mở cổng khi chạy trực tiếp (npm start); khi chạy test thì không mở cổng
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`API Gateway đang chạy tại http://localhost:${PORT}`);
+  });
+}
 
 module.exports = app;
