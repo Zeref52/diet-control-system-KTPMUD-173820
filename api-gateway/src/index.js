@@ -7,6 +7,10 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('./middleware/auth.middleware');
 const app = express();
+
+// Tin cậy proxy của môi trường Codespaces
+app.set('trust proxy', 1);
+
 const PORT = process.env.PORT || 3000;
 
 // Middleware
