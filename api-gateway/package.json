@@ -28,6 +28,9 @@
   },
   "jest": {
     "testEnvironment": "node",
+     "moduleNameMapper": {
+    "^pdfkit$": "<rootDir>/tests/mocks/pdfkit.js"
+    },
     "collectCoverageFrom": [
       "src/**/*.js",
       "!src/db/**"

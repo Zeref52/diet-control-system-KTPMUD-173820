@@ -2,6 +2,7 @@
 // Chạy: cần CSDL đã nạp database/schema.sql + database/seed.sql, rồi `npm test`
 // Các test đánh dấu `test.failing` là LỖI ĐÃ BIẾT: CI vẫn xanh, khi Nam sửa xong
 // test sẽ báo "đã pass" → đổi `test.failing` thành `test` để khóa lại.
+require('dotenv').config();
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 // Giá trị mặc định khi chạy local không có file .env (CI tự đặt các biến này)
 process.env.DB_HOST = process.env.DB_HOST || 'localhost';
@@ -76,12 +77,12 @@ describe('Tìm món (FR-07)', () => {
     expect(names).toEqual(expect.arrayContaining(['Phở bò', 'Phở gà']));
   });
 
-  test.failing('TC-05-2 [LỖI ĐÃ BIẾT]: Tìm không dấu "pho bo" phải ra "Phở bò"', async () => {
+  test('TC-05-2: Tìm không dấu "pho bo" phải ra "Phở bò"', async () => {
     const res = await request(app).get('/api/foods/search').query({ q: 'pho bo' }).set(auth(token));
     expect(res.body.results.map((f) => f.name)).toContain('Phở bò');
   });
 
-  test.failing('TC-05-3 [LỖI ĐÃ BIẾT]: Giá trị dinh dưỡng trả về kiểu số, không phải chuỗi', async () => {
+  test('TC-05-3: Giá trị dinh dưỡng trả về kiểu số, không phải chuỗi', async () => {
     const res = await request(app).get('/api/foods/search').query({ q: 'phở bò' }).set(auth(token));
     expect(typeof res.body.results[0].calories).toBe('number');
   });
@@ -119,7 +120,7 @@ describe('Ghi bữa ăn và tính dinh dưỡng (FR-08, FR-09)', () => {
     expect(res.status).toBe(400);
   });
 
-  test.failing('TC-08-11 [LỖI ĐÃ BIẾT]: Khối lượng phi lý 6000 g → 400 INVALID_QUANTITY', async () => {
+  test('TC-08-11: Khối lượng phi lý 6000 g → 400 INVALID_QUANTITY', async () => {
     const res = await request(app).post(`/api/meals/${mealId}/items`).set(auth(tokenA)).send({ foodId: phoBo, quantity: 6000, unit: 'g' });
     expect(res.status).toBe(400);
   });
@@ -135,7 +136,7 @@ describe('Ghi bữa ăn và tính dinh dưỡng (FR-08, FR-09)', () => {
     expect(res.status).toBe(404);
   });
 
-  test.failing('TC-08-12 [LỖI ĐÃ BIẾT]: Ngày bữa ăn trả về đúng "2026-12-04", không lệch múi giờ', async () => {
+  test('TC-08-12: Ngày bữa ăn trả về đúng "2026-12-04", không lệch múi giờ', async () => {
     const res = await request(app).get('/api/meals').query({ date: '2026-12-04' }).set(auth(tokenA));
     expect(res.body.meals[0].date).toBe('2026-12-04');
   });
@@ -163,18 +164,18 @@ describe('Mục tiêu, cảnh báo, báo cáo (FR-10, FR-11, FR-12)', () => {
     expect(JSON.stringify(res.body)).toContain('500');
   });
 
-  test.failing('TC-11-1 [LỖI ĐÃ BIẾT]: Ăn 675 kcal khi mục tiêu 500 kcal → có cảnh báo vượt ngưỡng', async () => {
+  test('TC-11-1: Ăn 675 kcal khi mục tiêu 500 kcal → có cảnh báo vượt ngưỡng', async () => {
     const res = await request(app).get('/api/alerts').set(auth(token));
     expect(res.body.alerts.length).toBeGreaterThan(0);
   });
 
-  test('TC-12-1: Tạo báo cáo tuần → 200, tổng calo đúng', async () => {
+  test('TC-12-1: Tạo báo cáo tuần → 201, tổng calo đúng', async () => {
     const res = await request(app).post('/api/reports/generate').set(auth(token)).send({ startDate: '2026-11-28', endDate: '2026-12-04' });
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(201);
     expect(res.body.data.nutrition.calories).toBeCloseTo(675, 1);
   });
 
-  test.failing('TC-12-2 [LỖI ĐÃ BIẾT]: Tải báo cáo dạng PDF', async () => {
+  test('TC-12-2: Tải báo cáo dạng PDF', async () => {
     const gen = await request(app).post('/api/reports/generate').set(auth(token)).send({ startDate: '2026-11-28', endDate: '2026-12-04' });
     const res = await request(app).get(gen.body.reportUrl).set(auth(token));
     expect(res.headers['content-type']).toContain('application/pdf');

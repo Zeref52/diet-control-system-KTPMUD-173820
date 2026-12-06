@@ -142,6 +142,14 @@ router.post('/:mealId/items', async (req, res) => {
       }
     });
   }
+  if (quantity > 5000) {
+  return res.status(400).json({
+    error: {
+      message: 'Khối lượng món ăn vượt quá giới hạn cho phép',
+      code: 'INVALID_QUANTITY'
+    }
+  });
+}
 
   if (!VALID_UNITS.includes(unit)) {
     return res.status(400).json({
