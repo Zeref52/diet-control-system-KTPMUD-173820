@@ -3,6 +3,7 @@ const express = require('express');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { pool } = require('../db/database');
+const { writeAuditLog } = require('../utils/audit');
 
 const router = express.Router();
 
@@ -65,6 +66,14 @@ router.post('/register', async (req, res) => {
              RETURNING user_id AS "userId", email, role`,
             [normalizedEmail, passwordHash]
         );
+
+        await writeAuditLog({
+           userId: result.rows[0].userId,
+           actionType: 'REGISTER',
+           entityType: 'user',
+           entityId: result.rows[0].userId,
+           status: 'success'
+        });
 
         return res.status(201).json({
             message: 'Đăng ký thành công',
@@ -131,6 +140,11 @@ router.post('/login', async (req, res) => {
         );
 
         if (result.rows.length === 0) {
+            await writeAuditLog({
+                actionType: 'LOGIN',
+                entityType: 'user',
+                status: 'failure'
+            });
             return res.status(401).json({
                 error: {
                     message: 'Email hoặc mật khẩu không chính xác',
@@ -147,6 +161,13 @@ router.post('/login', async (req, res) => {
         );
 
         if (!passwordMatch) {
+            await writeAuditLog({
+                userId: user.userId,
+                actionType: 'LOGIN',
+                entityType: 'user',
+                entityId: user.userId,
+                status: 'failure'
+            });
             return res.status(401).json({
                 error: {
                     message: 'Email hoặc mật khẩu không chính xác',
@@ -164,6 +185,14 @@ router.post('/login', async (req, res) => {
             jwtSecret,
             { expiresIn: '1h' }
         );
+
+        await writeAuditLog({
+            userId: user.userId,
+            actionType: 'LOGIN',
+            entityType: 'user',
+            entityId: user.userId,
+            status: 'success'
+        });
 
         return res.status(200).json({
             message: 'Đăng nhập thành công',

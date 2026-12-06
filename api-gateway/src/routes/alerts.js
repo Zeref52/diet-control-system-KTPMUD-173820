@@ -1,9 +1,9 @@
-
 const express = require('express');
 const router = express.Router();
 
 const authMiddleware = require('../middleware/auth.middleware');
 const { pool } = require('../db/database');
+const { writeAuditLog } = require('../utils/audit');
 
 router.use(authMiddleware);
 
@@ -67,6 +67,13 @@ router.put('/:alertId/read', async (req, res) => {
         }
       });
     }
+    await writeAuditLog({
+      userId,
+      actionType: 'MARK_ALERT_READ',
+      entityType: 'alert',
+      entityId: result.rows[0].alert_id,
+      status: 'success'
+    });
 
     return res.status(200).json({
       message: 'Đã đánh dấu cảnh báo là đã đọc',

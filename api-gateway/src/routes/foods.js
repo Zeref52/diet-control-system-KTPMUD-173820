@@ -32,12 +32,12 @@ router.get('/search', async (req, res) => {
       `SELECT
         food_id AS "foodId",
         name,
-        calories,
-        carbs,
-        protein,
-        fat
+        calories::float AS calories,
+        carbs::float AS carbs,
+        protein::float AS protein,
+        fat::float AS fat
        FROM foods
-       WHERE name ILIKE $1
+       WHERE unaccent(name) ILIKE unaccent($1)
        ORDER BY name
        LIMIT $2`,
       [`%${q.trim()}%`, parsedLimit]
@@ -62,6 +62,7 @@ router.get('/search', async (req, res) => {
 });
 
 // GET /api/foods/:foodId
+
 router.get('/:foodId', async (req, res) => {
   try {
     const { foodId } = req.params;
@@ -71,14 +72,14 @@ router.get('/:foodId', async (req, res) => {
         food_id AS "foodId",
         name,
         category,
-        serving_size AS "servingSize",
-        calories,
-        carbs,
-        protein,
-        fat,
-        fiber,
-        sugar,
-        sodium,
+        serving_size::float AS "servingSize",
+        calories::float AS calories,
+        carbs::float AS carbs,
+        protein::float AS protein,
+        fat::float AS fat,
+        fiber::float AS fiber,
+        sugar::float AS sugar,
+        sodium::float AS sodium,
         is_verified AS "isVerified"
        FROM foods
        WHERE food_id = $1`,

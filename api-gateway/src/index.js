@@ -1,5 +1,4 @@
 require('dotenv').config();
-console.log('[JWT CHECK]', Boolean(process.env.JWT_SECRET));
 
 const express = require('express');
 const cors = require('cors');
@@ -8,15 +7,46 @@ const rateLimit = require('express-rate-limit');
 const authMiddleware = require('./middleware/auth.middleware');
 const app = express();
 const PORT = process.env.PORT || 3000;
+const profileRoutes = require('./routes/profiles');
 
 // Middleware
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
-app.use(rateLimit({
+
+// Rate limit riêng cho đăng nhập
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100
-}));
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      message: 'Quá nhiều lần đăng nhập. Vui lòng thử lại sau 15 phút.',
+      code: 'LOGIN_RATE_LIMIT'
+    }
+  }
+});
+
+// Rate limit chung cho toàn bộ API
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+
+  // Không áp dụng giới hạn chung cho endpoint đăng nhập
+  skip: (req) =>
+    req.path === '/health' ||
+    (
+      req.method === 'POST' &&
+      req.path === '/api/auth/login'
+    )
+});
+
+// Áp dụng limiter
+app.post('/api/auth/login', loginLimiter);
+app.use(globalLimiter);
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
@@ -25,7 +55,7 @@ app.use('/api/meals', require('./routes/meals'));
 app.use('/api/goals', require('./routes/goals'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/alerts', require('./routes/alerts'));
-
+app.use('/api/profiles', profileRoutes);
 
 app.get('/api/auth/me', authMiddleware, (req, res) => {
   res.status(200).json({

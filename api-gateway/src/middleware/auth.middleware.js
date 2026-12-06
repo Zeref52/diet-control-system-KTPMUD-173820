@@ -12,7 +12,18 @@ function authMiddleware(req, res, next) {
         });
     }
 
-    const token = authHeader.split(' ')[1];
+    const parts = authHeader.split(' ');
+
+    if (parts.length !== 2 || !parts[1]) {
+      return res.status(401).json({
+        error: {
+            message: 'Token không hợp lệ',
+            code: 'INVALID_TOKEN'
+        }
+      });
+    }
+
+    const token = parts[1];
     const jwtSecret = process.env.JWT_SECRET;
 
     if (!jwtSecret) {
