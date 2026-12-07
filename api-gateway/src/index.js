@@ -29,6 +29,7 @@ app.use('/api/meals', require('./routes/meals'));
 app.use('/api/goals', require('./routes/goals'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/alerts', require('./routes/alerts'));
+app.use('/api/profile', require('./routes/profile'));
 
 
 app.get('/api/auth/me', authMiddleware, (req, res) => {

@@ -7,15 +7,28 @@ const { pool } = require('../db/database');
 
 router.use(authMiddleware);
 
-// GET /api/profile - Lấy hồ sơ sức khỏe
+// GET /api/profile
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT age, gender, height, weight,
-              activity_level, medical_conditions, allergies,
-              updated_at
-       FROM profiles
-       WHERE user_id = $1`,
+      `SELECT
+         u.first_name,
+         u.last_name,
+         u.email,
+         u.phone,
+         u.bio,
+         u.role,
+         p.age,
+         p.gender,
+         p.height,
+         p.weight,
+         p.activity_level,
+         p.medical_conditions,
+         p.allergies,
+         p.updated_at
+       FROM users u
+       LEFT JOIN profiles p ON p.user_id = u.user_id
+       WHERE u.user_id = $1`,
       [req.user.userId]
     );
 
@@ -25,77 +38,143 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('Get profile error:', error);
     return res.status(500).json({
-      error: { message: 'Không thể lấy hồ sơ sức khỏe' }
+      error: { message: 'Không thể lấy hồ sơ cá nhân' }
     });
   }
 });
 
-// POST /api/profile - Tạo hoặc cập nhật hồ sơ
+// POST /api/profile
 router.post('/', async (req, res) => {
+  const {
+    firstName,
+    lastName,
+    email,
+    phone,
+    bio,
+    age,
+    gender,
+    height,
+    weight,
+    activityLevel,
+    medicalConditions = [],
+    allergies = []
+  } = req.body;
+
+  const parsedAge = age === '' || age == null ? null : Number(age);
+  const parsedHeight = height === '' || height == null ? null : Number(height);
+  const parsedWeight = weight === '' || weight == null ? null : Number(weight);
+
+  const parsedGender = gender || null;
+  const parsedActivity = activityLevel || null;
+  const parsedPhone = phone?.trim() || null;
+
+  const validActivities = [
+    'sedentary',
+    'light',
+    'moderate',
+    'active',
+    'very_active'
+  ];
+
+  const parsedEmail = email?.trim();
+  const parsedFirstName = firstName?.trim() || null;
+  const parsedLastName = lastName?.trim() || null;
+  const parsedBio = bio?.trim() || null;
+
+  if (!parsedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsedEmail)) {
+    return res.status(400).json({
+      error: { message: 'Email không hợp lệ' }
+    });
+  }
+
+  if (parsedPhone && !/^[0-9]{10,11}$/.test(parsedPhone)) {
+    return res.status(400).json({
+      error: { message: 'Số điện thoại phải có 10 hoặc 11 chữ số' }
+    });
+  }
+
+  if (
+    parsedAge !== null &&
+    (!Number.isInteger(parsedAge) || parsedAge <= 0 || parsedAge >= 120)
+  ) {
+    return res.status(400).json({
+      error: { message: 'Tuổi không hợp lệ' }
+    });
+  }
+
+  if (
+    parsedGender !== null &&
+    !['male', 'female', 'other'].includes(parsedGender)
+  ) {
+    return res.status(400).json({
+      error: { message: 'Giới tính không hợp lệ' }
+    });
+  }
+
+  if (
+    (parsedHeight !== null &&
+      (!Number.isFinite(parsedHeight) || parsedHeight <= 0)) ||
+    (parsedWeight !== null &&
+      (!Number.isFinite(parsedWeight) || parsedWeight <= 0))
+  ) {
+    return res.status(400).json({
+      error: { message: 'Chiều cao hoặc cân nặng không hợp lệ' }
+    });
+  }
+
+  if (
+    parsedActivity !== null &&
+    !validActivities.includes(parsedActivity)
+  ) {
+    return res.status(400).json({
+      error: { message: 'Mức độ vận động không hợp lệ' }
+    });
+  }
+
+  if (
+    !Array.isArray(medicalConditions) ||
+    !Array.isArray(allergies) ||
+    !medicalConditions.every(item => typeof item === 'string') ||
+    !allergies.every(item => typeof item === 'string')
+  ) {
+    return res.status(400).json({
+      error: { message: 'Bệnh lý và dị ứng phải là danh sách văn bản' }
+    });
+  }
+
+  const client = await pool.connect();
+
   try {
-    const {
-      age,
-      gender,
-      height,
-      weight,
-      activityLevel,
-      medicalConditions = [],
-      allergies = []
-    } = req.body;
+    await client.query('BEGIN');
 
-    const validActivities = [
-      'sedentary',
-      'light',
-      'moderate',
-      'active',
-      'very_active'
-    ];
+    const userResult = await client.query(
+      `UPDATE users
+       SET first_name = $1,
+           last_name = $2,
+           email = $3,
+           phone = $4,
+           bio = $5,
+           updated_at = NOW()
+       WHERE user_id = $6
+       RETURNING first_name, last_name, email, phone, bio, role`,
+      [
+        parsedFirstName,
+        parsedLastName,
+        parsedEmail,
+        parsedPhone,
+        parsedBio,
+        req.user.userId
+      ]
+    );
 
-    if (
-      !Number.isInteger(Number(age)) ||
-      Number(age) <= 0 ||
-      Number(age) >= 120
-    ) {
-      return res.status(400).json({
-        error: { message: 'Tuổi không hợp lệ' }
+    if (userResult.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({
+        error: { message: 'Không tìm thấy tài khoản' }
       });
     }
 
-    if (!['male', 'female', 'other'].includes(gender)) {
-      return res.status(400).json({
-        error: { message: 'Giới tính không hợp lệ' }
-      });
-    }
-
-    if (
-      !Number.isFinite(Number(height)) ||
-      Number(height) <= 0 ||
-      !Number.isFinite(Number(weight)) ||
-      Number(weight) <= 0
-    ) {
-      return res.status(400).json({
-        error: { message: 'Chiều cao hoặc cân nặng không hợp lệ' }
-      });
-    }
-
-    if (!validActivities.includes(activityLevel)) {
-      return res.status(400).json({
-        error: { message: 'Mức độ vận động không hợp lệ' }
-      });
-    }
-
-    if (
-      !Array.isArray(medicalConditions) ||
-      !Array.isArray(allergies) ||
-      !medicalConditions.every(item => typeof item === 'string') ||
-      !allergies.every(item => typeof item === 'string')
-    ) {
-      return res.status(400).json({
-        error: { message: 'Bệnh lý và dị ứng phải là danh sách văn bản' }
-      });
-    }
-
-    const result = await pool.query(
+    const profileResult = await client.query(
       `INSERT INTO profiles (
          user_id, age, gender, height, weight,
          activity_level, medical_conditions, allergies, updated_at
@@ -116,25 +195,40 @@ router.post('/', async (req, res) => {
                  updated_at`,
       [
         req.user.userId,
-        Number(age),
-        gender,
-        Number(height),
-        Number(weight),
-        activityLevel,
+        parsedAge,
+        parsedGender,
+        parsedHeight,
+        parsedWeight,
+        parsedActivity,
         medicalConditions,
         allergies
       ]
     );
 
+    await client.query('COMMIT');
+
     return res.json({
-      message: 'Cập nhật hồ sơ sức khỏe thành công',
-      profile: result.rows[0]
+      message: 'Cập nhật hồ sơ thành công',
+      profile: {
+        ...userResult.rows[0],
+        ...profileResult.rows[0]
+      }
     });
   } catch (error) {
+    await client.query('ROLLBACK');
     console.error('Update profile error:', error);
+
+    if (error.code === '23505') {
+      return res.status(409).json({
+        error: { message: 'Email hoặc số điện thoại đã được sử dụng' }
+      });
+    }
+
     return res.status(500).json({
-      error: { message: 'Không thể cập nhật hồ sơ sức khỏe' }
+      error: { message: 'Không thể cập nhật hồ sơ' }
     });
+  } finally {
+    client.release();
   }
 });
 
