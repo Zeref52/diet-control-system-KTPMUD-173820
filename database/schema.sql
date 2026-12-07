@@ -1,3 +1,4 @@
+CREATE EXTENSION IF NOT EXISTS unaccent;
 -- =========================================================
 -- HỆ THỐNG KIỂM SOÁT CHẾ ĐỘ ĂN
 -- PostgreSQL 14+
