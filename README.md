@@ -1,5 +1,6 @@
 # diet-control-system-KTPMUD-173820
-Hệ thống kiểm soát chế độ ăn cho người quan tâm tới sức khỏe - Đồ án KTPMUD
+
+**Hệ thống kiểm soát chế độ ăn cho người quan tâm tới sức khỏe** – Đồ án KTPMUD.
 
 ## 1. Giới thiệu
 
@@ -20,7 +21,7 @@ Backend được xây dựng theo mô hình REST API, sử dụng PostgreSQL đ�
 ## 3. Cấu trúc dự án
 
 ```text
-diet-control-system/
+diet-control-system-KTPMUD-173820/
 ├── api/
 ├── api-gateway/
 │   ├── src/
@@ -33,9 +34,12 @@ diet-control-system/
 │   ├── package.json
 │   └── .env.example
 ├── database/
+│   ├── schema.sql
+│   └── seed.sql
 ├── docs/
 ├── wireframes/
 ├── docker-compose.yml
+├── .env.example
 ├── LICENSE
 ├── README.md
 └── TEST_REPORT.md
@@ -58,22 +62,21 @@ git clone https://github.com/Zeref52/diet-control-system-KTPMUD-173820.git
 cd diet-control-system-KTPMUD-173820
 ```
 
-### Bước 2: Cài đặt Backend
+### Bước 2: Cấu hình PostgreSQL cho Docker
 
-```bash
-cd api-gateway
-npm install
+Tạo file `.env` tại thư mục gốc, dựa trên `.env.example`.
+
+Ví dụ:
+
+```dotenv
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=your_password
+POSTGRES_DB=diet_control
 ```
 
-### Bước 3: Cấu hình biến môi trường
+Thay `your_password` bằng mật khẩu do bạn tự thiết lập.
 
-Tạo file `.env` trong thư mục `api-gateway` dựa trên `.env.example`.
-
-Điền các thông tin kết nối PostgreSQL và JWT theo cấu hình môi trường của bạn.
-
-Không commit file `.env` lên GitHub.
-
-### Bước 4: Khởi chạy PostgreSQL
+### Bước 3: Khởi chạy PostgreSQL
 
 Tại thư mục gốc dự án:
 
@@ -84,20 +87,66 @@ docker compose up -d
 Kiểm tra container:
 
 ```bash
-docker ps
+docker compose ps
 ```
 
-Nếu dự án yêu cầu khởi tạo schema và dữ liệu mẫu riêng, thực hiện theo các file SQL trong thư mục `database/`.
+### Bước 4: Khởi tạo cơ sở dữ liệu
 
-### Bước 5: Khởi chạy Backend
+Sau khi PostgreSQL khởi chạy, thực hiện nạp schema và dữ liệu mẫu:
 
-Quay lại thư mục `api-gateway`:
+```bash
+docker exec -i diet-control-postgres psql -U postgres -d diet_control < database/schema.sql
+```
+
+```bash
+docker exec -i diet-control-postgres psql -U postgres -d diet_control < database/seed.sql
+```
+
+Nếu thay đổi `POSTGRES_USER` hoặc `POSTGRES_DB`, hãy điều chỉnh thông tin trong hai lệnh trên tương ứng.
+
+### Bước 5: Cài đặt Backend
+
+Chuyển vào thư mục `api-gateway`:
+
+```bash
+cd api-gateway
+npm install
+```
+
+### Bước 6: Cấu hình Backend
+
+Tạo file `.env` trong thư mục `api-gateway`, dựa trên `api-gateway/.env.example`.
+
+Cấu hình các biến môi trường phù hợp với PostgreSQL đã khởi chạy:
+
+- `PORT`: Cổng chạy Backend.
+- `CORS_ORIGIN`: Địa chỉ Frontend được phép truy cập API.
+- `DB_HOST`: Địa chỉ PostgreSQL.
+- `DB_PORT`: Cổng PostgreSQL.
+- `DB_USER`: Tên người dùng PostgreSQL.
+- `DB_PASSWORD`: Mật khẩu PostgreSQL.
+- `DB_NAME`: Tên cơ sở dữ liệu.
+- `JWT_SECRET`: Khóa bí mật dùng để ký JWT.
+
+Lưu ý: `DB_PASSWORD` phải khớp với mật khẩu PostgreSQL đã cấu hình ở thư mục gốc.
+
+Không commit các file `.env` lên GitHub.
+
+### Bước 7: Khởi chạy Backend
+
+Tại thư mục `api-gateway`:
 
 ```bash
 npm start
 ```
 
-### Bước 6: Kiểm tra API
+Backend mặc định chạy tại:
+
+```text
+http://localhost:3000
+```
+
+### Bước 8: Kiểm tra API
 
 Truy cập:
 
@@ -134,10 +183,14 @@ Lệnh này thực hiện kiểm thử và tạo báo cáo Coverage.
 Để xem báo cáo Coverage dạng HTML, mở:
 
 ```text
-api-gateway/coverage/lcov-report/index.html
+coverage/lcov-report/index.html
 ```
 
-Lưu ý: cần cấu hình cơ sở dữ liệu kiểm thử riêng và nạp schema, dữ liệu phù hợp trước khi chạy integration tests.
+Lưu ý:
+
+- Cần khởi chạy và cấu hình cơ sở dữ liệu phù hợp trước khi chạy integration tests.
+- Sử dụng dữ liệu kiểm thử phù hợp với cấu hình trong test.
+- Không sử dụng dữ liệu quan trọng của môi trường thực tế để chạy kiểm thử.
 
 ## 8. Tài liệu dự án
 
