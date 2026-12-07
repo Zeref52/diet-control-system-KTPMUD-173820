@@ -1,12 +1,13 @@
+
 services:
   postgres:
     image: postgres:16
     container_name: diet-control-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: diet_password_123
-      POSTGRES_DB: diet_control
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Can dat POSTGRES_PASSWORD trong file .env o thu muc goc}
+      POSTGRES_DB: ${POSTGRES_DB:-diet_control}
     ports:
       - "5432:5432"
     volumes:

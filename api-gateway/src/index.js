@@ -11,7 +11,13 @@ const profileRoutes = require('./routes/profiles');
 
 // Middleware
 app.use(helmet());
-app.use(cors());
+
+// Chỉ cho phép các frontend được cấu hình trong CORS_ORIGIN
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim());
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 // Rate limit riêng cho đăng nhập
@@ -31,7 +37,7 @@ const loginLimiter = rateLimit({
 // Rate limit chung cho toàn bộ API
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
 
