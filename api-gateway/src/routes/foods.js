@@ -1,3 +1,4 @@
+
 const express = require('express');
 const router = express.Router();
 
@@ -32,6 +33,8 @@ router.get('/search', async (req, res) => {
       `SELECT
         food_id AS "foodId",
         name,
+        serving_size AS "servingSize",
+        serving_unit AS "servingUnit",
         calories,
         carbs,
         protein,
@@ -72,6 +75,7 @@ router.get('/:foodId', async (req, res) => {
         name,
         category,
         serving_size AS "servingSize",
+        serving_unit AS "servingUnit",
         calories,
         carbs,
         protein,
