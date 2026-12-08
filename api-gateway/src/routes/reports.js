@@ -2,29 +2,21 @@
 const express = require('express');
 const router = express.Router();
 const { randomUUID } = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const PDFDocument = require('pdfkit');
 
 const authMiddleware = require('../middleware/auth.middleware');
 const { pool } = require('../db/database');
-const { writeAuditLog } = require('../utils/audit');
+
+const PDFDocument = require('pdfkit');
+const path = require('path');
+
+const FONT_PATH = path.join(__dirname, '../../fonts/DejaVuSans.ttf');
 
 router.use(authMiddleware);
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-const FONT_PATH = path.join(
-  __dirname,
-  '../../fonts/DejaVuSans.ttf'
-);
-
-const OUTPUT_DIR = path.join(
-  __dirname,
-  '../../reports/generated'
-);
-
+// Kiểm tra ngày YYYY-MM-DD
 function isValidDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
@@ -36,14 +28,7 @@ function isValidDate(value) {
     date.toISOString().slice(0, 10) === value;
 }
 
-function formatDate(value) {
-  if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
-  }
-
-  return String(value).slice(0, 10);
-}
-
+// Lấy thống kê dinh dưỡng trong khoảng thời gian
 async function getReportData(userId, startDate, endDate) {
   const mealsResult = await pool.query(
     `SELECT
@@ -89,106 +74,14 @@ async function getReportData(userId, startDate, endDate) {
   };
 }
 
-// Tạo file PDF có hỗ trợ tiếng Việt
-function createPdfFile(filePath, startDate, endDate, data) {
-  return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: 'A4',
-      margin: 50
-    });
-
-    const output = fs.createWriteStream(filePath);
-
-    output.on('finish', resolve);
-    output.on('error', reject);
-    doc.on('error', reject);
-
-    doc.pipe(output);
-
-    try {
-      doc.font(FONT_PATH);
-
-      doc
-        .fontSize(20)
-        .text('BÁO CÁO DINH DƯỠNG', {
-          align: 'center'
-        });
-
-      doc.moveDown();
-
-      doc
-        .fontSize(12)
-        .text(`Thời gian: ${startDate} đến ${endDate}`);
-
-      doc.text(
-        `Ngày tạo: ${new Date().toLocaleString('vi-VN', {
-          timeZone: 'Asia/Ho_Chi_Minh'
-        })}`
-      );
-
-      doc.moveDown();
-
-      doc.fontSize(15).text('1. TỔNG QUAN');
-
-      doc.moveDown(0.5);
-
-      doc.fontSize(12);
-      doc.text(`Tổng số bữa ăn: ${data.totalMeals}`);
-
-      doc.moveDown();
-
-      doc.fontSize(15).text('2. THỐNG KÊ DINH DƯỠNG');
-
-      doc.moveDown(0.5);
-
-      doc.fontSize(12);
-      doc.text(`Calories: ${data.nutrition.calories} kcal`);
-      doc.text(`Carbs: ${data.nutrition.carbs} g`);
-      doc.text(`Protein: ${data.nutrition.protein} g`);
-      doc.text(`Fat: ${data.nutrition.fat} g`);
-
-      doc.moveDown();
-
-      doc.fontSize(15).text('3. MỤC TIÊU DINH DƯỠNG');
-
-      doc.moveDown(0.5);
-
-      doc.fontSize(12);
-
-      if (data.goals) {
-        doc.text(`Calories: ${data.goals.calories} kcal`);
-        doc.text(`Carbs: ${data.goals.carbs} g`);
-        doc.text(`Protein: ${data.goals.protein} g`);
-        doc.text(`Fat: ${data.goals.fat} g`);
-      } else {
-        doc.text('Chưa thiết lập mục tiêu dinh dưỡng.');
-      }
-
-      doc.moveDown(2);
-
-      doc
-        .fontSize(10)
-        .text('Báo cáo được tạo tự động từ hệ thống kiểm soát chế độ ăn.', {
-          align: 'center'
-        });
-
-      doc.end();
-    } catch (error) {
-      doc.destroy();
-      reject(error);
-    }
-  });
-}
-
 // POST /api/reports/generate
-// Tạo báo cáo PDF
+// Tạo báo cáo thống kê
 router.post('/generate', async (req, res) => {
-  let generatedPdfPath;
-
   try {
     const userId = req.user.userId;
     const { startDate, endDate } = req.body;
 
+    // Kiểm tra dữ liệu bắt buộc
     if (!startDate || !endDate) {
       return res.status(400).json({
         error: {
@@ -198,6 +91,7 @@ router.post('/generate', async (req, res) => {
       });
     }
 
+    // Kiểm tra định dạng ngày
     if (!isValidDate(startDate) || !isValidDate(endDate)) {
       return res.status(400).json({
         error: {
@@ -207,6 +101,7 @@ router.post('/generate', async (req, res) => {
       });
     }
 
+    // Kiểm tra khoảng thời gian
     if (startDate > endDate) {
       return res.status(400).json({
         error: {
@@ -216,34 +111,18 @@ router.post('/generate', async (req, res) => {
       });
     }
 
+    // Tính thống kê
     const reportData = await getReportData(
       userId,
       startDate,
       endDate
     );
 
+    // Tạo mã báo cáo
     const reportId = randomUUID();
 
-    await fs.promises.mkdir(OUTPUT_DIR, {
-      recursive: true
-    });
-
-    if (!fs.existsSync(FONT_PATH)) {
-      throw new Error('Không tìm thấy font DejaVuSans.ttf');
-    }
-
-    generatedPdfPath = path.join(
-      OUTPUT_DIR,
-      `${reportId}.pdf`
-    );
-
-    await createPdfFile(
-      generatedPdfPath,
-      startDate,
-      endDate,
-      reportData
-    );
-
+    // Lưu lịch sử báo cáo vào PostgreSQL
+    // URL này trỏ đến API xem báo cáo file PDF.
     const reportUrl = `/api/reports/${reportId}/pdf`;
 
     await pool.query(
@@ -264,35 +143,21 @@ router.post('/generate', async (req, res) => {
       ]
     );
 
- // Ghi nhật ký tạo báo cáo PDF
-    await writeAuditLog({
-      userId,
-      actionType: 'GENERATE_REPORT',
-      entityType: 'report',
-      entityId: reportId,
-      status: 'success'
-    });
-
-    return res.status(201).json({
-      message: 'Tạo báo cáo PDF thành công',
+    return res.status(200).json({
+      message: 'Tạo báo cáo thành công',
       reportId,
       reportUrl,
-      dataUrl: `/api/reports/${reportId}`,
       startDate,
       endDate,
       data: reportData
     });
 
   } catch (error) {
-    if (generatedPdfPath && fs.existsSync(generatedPdfPath)) {
-      await fs.promises.unlink(generatedPdfPath).catch(() => {});
-    }
-
     console.error('Generate report error:', error);
 
     return res.status(500).json({
       error: {
-        message: 'Không thể tạo báo cáo PDF',
+        message: 'Không thể tạo báo cáo',
         code: 'GENERATE_REPORT_ERROR'
       }
     });
@@ -300,11 +165,11 @@ router.post('/generate', async (req, res) => {
 });
 
 // GET /api/reports/:reportId/pdf
-// Tải file PDF, chỉ chủ sở hữu báo cáo được tải
+// Tải báo cáo dinh dưỡng dưới dạng PDF
 router.get('/:reportId/pdf', async (req, res) => {
   try {
-    const { reportId } = req.params;
     const userId = req.user.userId;
+    const { reportId } = req.params;
 
     if (!UUID_REGEX.test(reportId)) {
       return res.status(400).json({
@@ -315,8 +180,9 @@ router.get('/:reportId/pdf', async (req, res) => {
       });
     }
 
+    // Kiểm tra báo cáo thuộc về người dùng hiện tại
     const result = await pool.query(
-      `SELECT report_id
+      `SELECT report_id, start_date, end_date
        FROM reports
        WHERE report_id = $1 AND user_id = $2`,
       [reportId, userId]
@@ -331,39 +197,107 @@ router.get('/:reportId/pdf', async (req, res) => {
       });
     }
 
-    const filePath = path.join(
-      OUTPUT_DIR,
-      `${reportId}.pdf`
+    const report = result.rows[0];
+
+    const startDate = report.start_date instanceof Date
+      ? report.start_date.toISOString().slice(0, 10)
+      : String(report.start_date).slice(0, 10);
+
+    const endDate = report.end_date instanceof Date
+      ? report.end_date.toISOString().slice(0, 10)
+      : String(report.end_date).slice(0, 10);
+
+    const data = await getReportData(userId, startDate, endDate);
+
+    res.status(200);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="report-${reportId}.pdf"`
     );
 
-    if (!fs.existsSync(filePath)) {
-      return res.status(404).json({
+    const doc = new PDFDocument({
+      size: 'A4',
+      margin: 50
+    });
+
+    doc.on('error', (error) => {
+      console.error('Generate PDF error:', error);
+
+      if (!res.headersSent) {
+        res.status(500).json({
+          error: {
+            message: 'Không thể tạo báo cáo PDF',
+            code: 'PDF_GENERATION_ERROR'
+          }
+        });
+      } else {
+        res.destroy(error);
+      }
+    });
+
+    doc.pipe(res);
+
+    doc.font(FONT_PATH);
+
+    doc.fontSize(20)
+      .text('BAO CAO DINH DUONG', { align: 'center' });
+
+    doc.moveDown();
+
+    doc.fontSize(12)
+      .text(`Tu ngay: ${startDate}`)
+      .text(`Den ngay: ${endDate}`)
+      .text(`Ma bao cao: ${reportId}`);
+
+    doc.moveDown();
+
+    doc.fontSize(16).text('TONG QUAN DINH DUONG');
+    doc.moveDown(0.5);
+
+    doc.fontSize(12)
+      .text(`Tong so bua an: ${data.totalMeals}`)
+      .text(`Tong calories: ${data.nutrition.calories} kcal`)
+      .text(`Carbohydrate: ${data.nutrition.carbs} g`)
+      .text(`Protein: ${data.nutrition.protein} g`)
+      .text(`Chat beo: ${data.nutrition.fat} g`);
+
+    doc.moveDown();
+
+    doc.fontSize(16).text('MUC TIEU DINH DUONG');
+
+    doc.moveDown(0.5);
+
+    if (data.goals) {
+      doc.fontSize(12)
+        .text(`Calories: ${data.goals.calories} kcal`)
+        .text(`Carbohydrate: ${data.goals.carbs} g`)
+        .text(`Protein: ${data.goals.protein} g`)
+        .text(`Chat beo: ${data.goals.fat} g`);
+    } else {
+      doc.fontSize(12).text('Chua thiet lap muc tieu dinh duong.');
+    }
+
+    doc.end();
+
+  } catch (error) {
+    console.error('Get PDF report error:', error);
+
+    if (!res.headersSent) {
+      return res.status(500).json({
         error: {
-          message: 'File PDF không tồn tại',
-          code: 'PDF_NOT_FOUND'
+          message: 'Không thể tạo báo cáo PDF',
+          code: 'PDF_GENERATION_ERROR'
         }
       });
     }
 
-    return res.download(
-      filePath,
-      `bao-cao-dinh-duong-${reportId}.pdf`
-    );
-
-  } catch (error) {
-    console.error('Download report error:', error);
-
-    return res.status(500).json({
-      error: {
-        message: 'Không thể tải báo cáo PDF',
-        code: 'DOWNLOAD_REPORT_ERROR'
-      }
-    });
+    res.destroy(error);
   }
 });
 
 // GET /api/reports/:reportId
-// Xem nội dung báo cáo JSON
+// Xem nội dung báo cáo đã tạo
 router.get('/:reportId', async (req, res) => {
   try {
     const userId = req.user.userId;
@@ -403,14 +337,14 @@ router.get('/:reportId', async (req, res) => {
 
     const reportData = await getReportData(
       userId,
-      formatDate(report.start_date),
-      formatDate(report.end_date)
+      report.start_date.toISOString().slice(0, 10),
+      report.end_date.toISOString().slice(0, 10)
     );
 
     return res.status(200).json({
       reportId: report.report_id,
-      startDate: formatDate(report.start_date),
-      endDate: formatDate(report.end_date),
+      startDate: report.start_date,
+      endDate: report.end_date,
       reportUrl: report.file_url,
       createdAt: report.created_at,
       data: reportData

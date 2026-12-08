@@ -3,7 +3,87 @@ const router = express.Router();
 
 const { pool } = require('../db/database');
 
+// GET /api/foods?page=1&limit=150&q=phở
+// Lấy danh sách thực phẩm, hỗ trợ tìm kiếm và phân trang.
+router.get('/', async (req, res) => {
+  try {
+    const { q = '', page = 1, limit = 150 } = req.query;
+
+    const parsedPage = Number(page);
+    const parsedLimit = Number(limit);
+
+    if (
+      !Number.isInteger(parsedPage) ||
+      parsedPage <= 0 ||
+      !Number.isInteger(parsedLimit) ||
+      parsedLimit <= 0 ||
+      parsedLimit > 150
+    ) {
+      return res.status(400).json({
+        error: {
+          message: 'page phải là số nguyên dương và limit từ 1 đến 150',
+          code: 'INVALID_PAGINATION',
+        },
+      });
+    }
+
+    const search = String(q).trim();
+    const searchPattern = `%${search}%`;
+    const offset = (parsedPage - 1) * parsedLimit;
+
+    const countResult = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM foods
+       WHERE ($1 = '' OR unaccent(name) ILIKE unaccent($2))`,
+      [search, searchPattern]
+    );
+
+    const result = await pool.query(
+      `SELECT
+        food_id AS "foodId",
+        name,
+        category,
+        serving_size AS "servingSize",
+        serving_unit AS "servingUnit",
+        calories,
+        carbs,
+        protein,
+        fat,
+        fiber,
+        sugar,
+        sodium,
+        is_verified AS "isVerified"
+       FROM foods
+       WHERE ($1 = '' OR unaccent(name) ILIKE unaccent($2))
+       ORDER BY name ASC
+       LIMIT $3 OFFSET $4`,
+      [search, searchPattern, parsedLimit, offset]
+    );
+
+    const total = countResult.rows[0].total;
+
+    return res.status(200).json({
+      query: search,
+      total,
+      page: parsedPage,
+      limit: parsedLimit,
+      totalPages: Math.ceil(total / parsedLimit),
+      foods: result.rows,
+    });
+  } catch (error) {
+    console.error('[Foods List Error]', error);
+
+    return res.status(500).json({
+      error: {
+        message: 'Lỗi khi lấy danh sách thực phẩm',
+        code: 'INTERNAL_SERVER_ERROR',
+      },
+    });
+  }
+});
+
 // GET /api/foods/search?q=phở&limit=20
+// Giữ nguyên API tìm kiếm cũ cho chức năng tạo bữa ăn.
 router.get('/search', async (req, res) => {
   try {
     const { q, limit = 20 } = req.query;
@@ -12,8 +92,8 @@ router.get('/search', async (req, res) => {
       return res.status(400).json({
         error: {
           message: 'Thiếu tham số q',
-          code: 'MISSING_PARAM'
-        }
+          code: 'MISSING_PARAM',
+        },
       });
     }
 
@@ -23,8 +103,8 @@ router.get('/search', async (req, res) => {
       return res.status(400).json({
         error: {
           message: 'limit phải là số nguyên dương',
-          code: 'INVALID_LIMIT'
-        }
+          code: 'INVALID_LIMIT',
+        },
       });
     }
 
@@ -32,37 +112,35 @@ router.get('/search', async (req, res) => {
       `SELECT
         food_id AS "foodId",
         name,
-        calories::float AS calories,
-        carbs::float AS carbs,
-        protein::float AS protein,
-        fat::float AS fat
+        calories::float8 AS calories,
+        carbs::float8 AS carbs,
+        protein::float8 AS protein,
+        fat::float8 AS fat
        FROM foods
        WHERE unaccent(name) ILIKE unaccent($1)
        ORDER BY name
        LIMIT $2`,
       [`%${q.trim()}%`, parsedLimit]
     );
-
     return res.status(200).json({
       query: q,
       total: result.rows.length,
-      results: result.rows
+      results: result.rows,
     });
-
   } catch (error) {
     console.error('[Foods Search Error]', error);
 
     return res.status(500).json({
       error: {
         message: 'Lỗi khi tìm kiếm món ăn',
-        code: 'INTERNAL_SERVER_ERROR'
-      }
+        code: 'INTERNAL_SERVER_ERROR',
+      },
     });
   }
 });
 
 // GET /api/foods/:foodId
-
+// Lấy thông tin chi tiết một thực phẩm.
 router.get('/:foodId', async (req, res) => {
   try {
     const { foodId } = req.params;
@@ -72,14 +150,15 @@ router.get('/:foodId', async (req, res) => {
         food_id AS "foodId",
         name,
         category,
-        serving_size::float AS "servingSize",
-        calories::float AS calories,
-        carbs::float AS carbs,
-        protein::float AS protein,
-        fat::float AS fat,
-        fiber::float AS fiber,
-        sugar::float AS sugar,
-        sodium::float AS sodium,
+        serving_size AS "servingSize",
+        serving_unit AS "servingUnit",
+        calories,
+        carbs,
+        protein,
+        fat,
+        fiber,
+        sugar,
+        sodium,
         is_verified AS "isVerified"
        FROM foods
        WHERE food_id = $1`,
@@ -90,21 +169,20 @@ router.get('/:foodId', async (req, res) => {
       return res.status(404).json({
         error: {
           message: 'Không tìm thấy món ăn',
-          code: 'FOOD_NOT_FOUND'
-        }
+          code: 'FOOD_NOT_FOUND',
+        },
       });
     }
 
     return res.status(200).json(result.rows[0]);
-
   } catch (error) {
     console.error('[Foods Detail Error]', error);
 
     return res.status(500).json({
       error: {
         message: 'Lỗi khi lấy thông tin món ăn',
-        code: 'INTERNAL_SERVER_ERROR'
-      }
+        code: 'INTERNAL_SERVER_ERROR',
+      },
     });
   }
 });

@@ -1,9 +1,9 @@
+
 const express = require('express');
 const router = express.Router();
 
 const authMiddleware = require('../middleware/auth.middleware');
 const { pool } = require('../db/database');
-const { writeAuditLog } = require('../utils/audit');
 
 const VALID_MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
 const VALID_UNITS = ['g', 'ml'];
@@ -13,8 +13,137 @@ const UUID_REGEX =
 
 router.use(authMiddleware);
 
-// POST /api/meals
-// Tạo bữa ăn mới
+// =====================================================
+// TỰ ĐỘNG TẠO CẢNH BÁO DINH DƯỠNG
+// =====================================================
+
+async function createNutritionAlerts(client, userId, date) {
+  await client.query(
+    `SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))`,
+    [userId, date]
+  );
+
+  const goalResult = await client.query(
+    `SELECT
+       target_calories,
+       target_carbs,
+       target_protein,
+       target_fat,
+       target_fiber
+     FROM goals
+     WHERE user_id = $1
+     LIMIT 1`,
+    [userId]
+  );
+
+  if (goalResult.rows.length === 0) return;
+
+  const goals = goalResult.rows[0];
+
+  const dailyResult = await client.query(
+    `SELECT
+       COALESCE(SUM(f.calories * mi.quantity / NULLIF(f.serving_size, 0)), 0) AS calories,
+       COALESCE(SUM(f.carbs * mi.quantity / NULLIF(f.serving_size, 0)), 0) AS carbs,
+       COALESCE(SUM(f.protein * mi.quantity / NULLIF(f.serving_size, 0)), 0) AS protein,
+       COALESCE(SUM(f.fat * mi.quantity / NULLIF(f.serving_size, 0)), 0) AS fat,
+       COALESCE(SUM(f.fiber * mi.quantity / NULLIF(f.serving_size, 0)), 0) AS fiber
+     FROM meals m
+     JOIN meal_items mi ON mi.meal_id = m.meal_id
+     JOIN foods f ON f.food_id = mi.food_id
+     WHERE m.user_id = $1
+       AND m.date = $2`,
+    [userId, date]
+  );
+
+  const totals = dailyResult.rows[0];
+
+  const nutrients = [
+    {
+      key: 'calories',
+      label: 'Calo',
+      total: Number(totals.calories),
+      target: Number(goals.target_calories),
+      unit: 'kcal',
+      type: 'over_calories'
+    },
+    {
+      key: 'carbs',
+      label: 'Carbohydrate',
+      total: Number(totals.carbs),
+      target: Number(goals.target_carbs),
+      unit: 'g',
+      type: 'over_carbs'
+    },
+    {
+      key: 'protein',
+      label: 'Protein',
+      total: Number(totals.protein),
+      target: Number(goals.target_protein),
+      unit: 'g',
+      type: 'over_carbs'
+    },
+    {
+      key: 'fat',
+      label: 'Chất béo',
+      total: Number(totals.fat),
+      target: Number(goals.target_fat),
+      unit: 'g',
+      type: 'over_carbs'
+    },
+    {
+      key: 'fiber',
+      label: 'Chất xơ',
+      total: Number(totals.fiber),
+      target: goals.target_fiber == null
+        ? null
+        : Number(goals.target_fiber),
+      unit: 'g',
+      type: 'over_carbs'
+    }
+  ];
+
+  for (const nutrient of nutrients) {
+    if (
+      nutrient.target === null ||
+      !Number.isFinite(nutrient.target) ||
+      nutrient.target <= 0 ||
+      !Number.isFinite(nutrient.total) ||
+      nutrient.total <= nutrient.target
+    ) {
+      continue;
+    }
+
+    const title = `Vượt mục tiêu ${nutrient.label}`;
+
+    const message =
+      `Ngày ${date}: Bạn đã nạp ${nutrient.total.toFixed(2)} ${nutrient.unit}, ` +
+      `vượt mục tiêu ${nutrient.target.toFixed(2)} ${nutrient.unit}.`;
+
+    await client.query(
+      `INSERT INTO alerts (
+         user_id,
+         type,
+         title,
+         message,
+         is_read
+       )
+       SELECT $1, $2::varchar, $3, $4, FALSE
+       WHERE NOT EXISTS (
+         SELECT 1
+         FROM alerts
+         WHERE user_id = $1
+           AND type = $2::varchar
+           AND message = $4
+       )`,
+      [userId, nutrient.type, title, message]
+    );
+  }
+}
+
+// =====================================================
+// POST /api/meals - TẠO BỮA ĂN
+// =====================================================
+
 router.post('/', async (req, res) => {
   try {
     const { mealType, date } = req.body;
@@ -31,53 +160,49 @@ router.post('/', async (req, res) => {
     if (!VALID_MEAL_TYPES.includes(mealType)) {
       return res.status(400).json({
         error: {
-          message: 'mealType phải là breakfast, lunch, dinner hoặc snack',
+          message: 'mealType không hợp lệ',
           code: 'INVALID_MEAL_TYPE'
         }
       });
     }
 
-    // Kiểm tra ngày YYYY-MM-DD
     let validDate = false;
 
-if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
-  const parsedDate = new Date(`${date}T00:00:00.000Z`);
+    if (
+      typeof date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ) {
+      const parsedDate = new Date(`${date}T00:00:00.000Z`);
 
-  validDate =
-    !Number.isNaN(parsedDate.getTime()) &&
-    parsedDate.toISOString().slice(0, 10) === date;
-}
-
-if (!validDate) {
-  return res.status(400).json({
-    error: {
-      message: 'date phải là ngày hợp lệ theo định dạng YYYY-MM-DD',
-      code: 'INVALID_DATE'
+      validDate =
+        !Number.isNaN(parsedDate.getTime()) &&
+        parsedDate.toISOString().slice(0, 10) === date;
     }
-  });
-}
+
+    if (!validDate) {
+      return res.status(400).json({
+        error: {
+          message: 'date phải có định dạng YYYY-MM-DD hợp lệ',
+          code: 'INVALID_DATE'
+        }
+      });
+    }
+
     const result = await pool.query(
-  `   INSERT INTO meals (user_id, meal_type, date)
-      VALUES ($1, $2, $3)
-      RETURNING
+      `INSERT INTO meals (user_id, meal_type, date)
+       VALUES ($1, $2, $3)
+       RETURNING
          meal_id AS "mealId",
          user_id AS "userId",
          meal_type AS "mealType",
-         TO_CHAR(date, 'YYYY-MM-DD') AS date,
-         total_calories::float AS "totalCalories",
-         total_carbs::float AS "totalCarbs",
-         total_protein::float AS "totalProtein",
-         total_fat::float AS "totalFat"`,
+         date,
+         total_calories AS "totalCalories",
+         total_carbs AS "totalCarbs",
+         total_protein AS "totalProtein",
+         total_fat AS "totalFat"`,
       [req.user.userId, mealType, date]
-);
+    );
 
-    await writeAuditLog({
-      userId: req.user.userId,
-      actionType: 'CREATE_MEAL',
-      entityType: 'meal',
-      entityId: result.rows[0].mealId,
-      status: 'success'
-    });
     return res.status(201).json({
       message: 'Tạo bữa ăn thành công',
       ...result.rows[0],
@@ -95,13 +220,14 @@ if (!validDate) {
   }
 });
 
-// POST /api/meals/:mealId/items
-// Thêm món ăn và tự động tính dinh dưỡng
+// =====================================================
+// POST /api/meals/:mealId/items - THÊM MÓN ĂN
+// =====================================================
+
 router.post('/:mealId/items', async (req, res) => {
   const { mealId } = req.params;
   const { foodId, quantity, unit = 'g' } = req.body;
 
-  // Kiểm tra mealId
   if (!UUID_REGEX.test(mealId)) {
     return res.status(400).json({
       error: {
@@ -111,7 +237,6 @@ router.post('/:mealId/items', async (req, res) => {
     });
   }
 
-  // Kiểm tra foodId và quantity
   if (!foodId || quantity == null) {
     return res.status(400).json({
       error: {
@@ -133,23 +258,16 @@ router.post('/:mealId/items', async (req, res) => {
   if (
     typeof quantity !== 'number' ||
     !Number.isFinite(quantity) ||
-    quantity <= 0
+    quantity <= 0 ||
+    quantity >= 6000
   ) {
     return res.status(400).json({
       error: {
-        message: 'quantity phải là số hữu hạn lớn hơn 0',
+        message: 'quantity phải là số lớn hơn 0 và nhỏ hơn 6000',
         code: 'INVALID_QUANTITY'
       }
     });
   }
-  if (quantity > 5000) {
-  return res.status(400).json({
-    error: {
-      message: 'Khối lượng món ăn vượt quá giới hạn cho phép',
-      code: 'INVALID_QUANTITY'
-    }
-  });
-}
 
   if (!VALID_UNITS.includes(unit)) {
     return res.status(400).json({
@@ -167,9 +285,10 @@ router.post('/:mealId/items', async (req, res) => {
     await client.query('BEGIN');
     transactionStarted = true;
 
-    // Kiểm tra bữa ăn và quyền sở hữu
     const mealResult = await client.query(
-      `SELECT meal_id, TO_CHAR(date, 'YYYY-MM-DD') AS "mealDate"
+      `SELECT
+         meal_id,
+         TO_CHAR(date, 'YYYY-MM-DD') AS meal_date
        FROM meals
        WHERE meal_id = $1 AND user_id = $2
        FOR UPDATE`,
@@ -188,28 +307,6 @@ router.post('/:mealId/items', async (req, res) => {
       });
     }
 
-    // Giới hạn tối đa 20 món trong một bữa ăn
-const itemCountResult = await client.query(
-  `SELECT COUNT(*)::int AS count
-   FROM meal_items
-   WHERE meal_id = $1`,
-  [mealId]
-);
-
-if (itemCountResult.rows[0].count >= 20) {
-  await client.query('ROLLBACK');
-  transactionStarted = false;
-
-  return res.status(400).json({
-    error: {
-      message: 'Mỗi bữa ăn chỉ được phép có tối đa 20 món',
-      code: 'MEAL_ITEM_LIMIT_EXCEEDED',
-      maxItems: 20
-    }
-  });
-}
-
-    // Lấy thông tin dinh dưỡng và đơn vị của món ăn
     const foodResult = await client.query(
       `SELECT
          food_id,
@@ -219,7 +316,8 @@ if (itemCountResult.rows[0].count >= 20) {
          calories,
          carbs,
          protein,
-         fat
+         fat,
+         fiber
        FROM foods
        WHERE food_id = $1`,
       [foodId]
@@ -239,7 +337,6 @@ if (itemCountResult.rows[0].count >= 20) {
 
     const food = foodResult.rows[0];
 
-    // Kiểm tra đơn vị nhập có trùng với đơn vị của món ăn
     if (unit !== food.serving_unit) {
       await client.query('ROLLBACK');
       transactionStarted = false;
@@ -268,17 +365,16 @@ if (itemCountResult.rows[0].count >= 20) {
       });
     }
 
-    // Tính dinh dưỡng theo số lượng thực tế
     const ratio = quantity / servingSize;
 
     const addedNutrition = {
       calories: Number((Number(food.calories || 0) * ratio).toFixed(2)),
       carbs: Number((Number(food.carbs || 0) * ratio).toFixed(2)),
       protein: Number((Number(food.protein || 0) * ratio).toFixed(2)),
-      fat: Number((Number(food.fat || 0) * ratio).toFixed(2))
+      fat: Number((Number(food.fat || 0) * ratio).toFixed(2)),
+      fiber: Number((Number(food.fiber || 0) * ratio).toFixed(2))
     };
 
-    // Lưu món ăn vào meal_items
     const itemResult = await client.query(
       `INSERT INTO meal_items (meal_id, food_id, quantity, unit)
        VALUES ($1, $2, $3, $4)
@@ -291,7 +387,6 @@ if (itemCountResult.rows[0].count >= 20) {
       [mealId, foodId, quantity, unit]
     );
 
-    // Cộng dinh dưỡng vào tổng của bữa ăn
     const totalResult = await client.query(
       `UPDATE meals
        SET
@@ -314,90 +409,15 @@ if (itemCountResult.rows[0].count >= 20) {
       ]
     );
 
-    // Kiểm tra tổng dinh dưỡng trong ngày và tự tạo cảnh báo
-const mealDate = mealResult.rows[0].mealDate;
+    await createNutritionAlerts(
+      client,
+      req.user.userId,
+      mealResult.rows[0].meal_date
+    );
 
-const dailyResult = await client.query(
-  `SELECT
-     COALESCE(SUM(total_calories), 0) AS calories,
-     COALESCE(SUM(total_carbs), 0) AS carbs
-   FROM meals
-   WHERE user_id = $1 AND date = $2`,
-  [req.user.userId, mealDate]
-);
+    await client.query('COMMIT');
+    transactionStarted = false;
 
-const goalResult = await client.query(
-  `SELECT
-     target_calories AS "targetCalories",
-     target_carbs AS "targetCarbs"
-   FROM goals
-   WHERE user_id = $1`,
-  [req.user.userId]
-);
-
-if (goalResult.rows.length > 0) {
-  const daily = dailyResult.rows[0];
-  const goal = goalResult.rows[0];
-
-  const checks = [
-    {
-      type: 'over_calories',
-      title: 'Vượt mục tiêu Calories',
-      value: Number(daily.calories),
-      target: Number(goal.targetCalories),
-      label: 'Calories'
-    },
-    {
-      type: 'over_carbs',
-      title: 'Vượt mục tiêu Carbs',
-      value: Number(daily.carbs),
-      target: Number(goal.targetCarbs),
-      label: 'Carbs'
-    }
-  ];
-
-  for (const check of checks) {
-    if (
-      Number.isFinite(check.target) &&
-      check.target > 0 &&
-      check.value > check.target
-    ) {
-      await client.query(
-  `INSERT INTO alerts (user_id, type, title, message)
-   SELECT
-     $1::uuid,
-     $2::varchar(30),
-     $3::varchar(255),
-     $4::text
-   WHERE NOT EXISTS (
-     SELECT 1
-     FROM alerts
-     WHERE user_id = $1::uuid
-       AND type = $2::varchar(30)
-       AND created_at::date = $5::date
-   )`,
-  [
-    req.user.userId,
-    check.type,
-    check.title,
-    `Tổng ${check.label} trong ngày ${mealDate} là ${check.value}, vượt mục tiêu ${check.target}.`,
-    mealDate
-  ]
-);
-    }
-  }
-}
-
-await client.query('COMMIT');
-transactionStarted = false;
-
-await writeAuditLog({
-  userId: req.user.userId,
-  actionType: 'ADD_MEAL_ITEM',
-  entityType: 'meal_item',
-  entityId: itemResult.rows[0].itemId,
-  status: 'success'
-});
     return res.status(201).json({
       message: 'Thêm món thành công',
       item: {
@@ -405,10 +425,7 @@ await writeAuditLog({
         foodName: food.name
       },
       addedNutrition,
-      totalCalories: Number(totalResult.rows[0].totalCalories),
-      totalCarbs: Number(totalResult.rows[0].totalCarbs),
-      totalProtein: Number(totalResult.rows[0].totalProtein),
-      totalFat: Number(totalResult.rows[0].totalFat)
+      ...totalResult.rows[0]
     });
   } catch (error) {
     if (transactionStarted) {
@@ -428,51 +445,28 @@ await writeAuditLog({
   }
 });
 
-// GET /api/meals - Lấy danh sách bữa ăn của người dùng
+// =====================================================
+// GET /api/meals - DANH SÁCH BỮA ĂN
+// =====================================================
+
 router.get('/', async (req, res) => {
   try {
-    const { date } = req.query;
-
-    // Kiểm tra định dạng ngày nếu có truyền date
-    if (date !== undefined) {
-      const validFormat = /^\d{4}-\d{2}-\d{2}$/.test(date);
-      const parsedDate = new Date(`${date}T00:00:00.000Z`);
-
-      if (
-        !validFormat ||
-        Number.isNaN(parsedDate.getTime()) ||
-        parsedDate.toISOString().slice(0, 10) !== date
-      ) {
-        return res.status(400).json({
-          error: {
-            message: 'date phải là ngày hợp lệ theo định dạng YYYY-MM-DD',
-            code: 'INVALID_DATE'
-          }
-        });
-      }
-    }
-
-    const query = `
-      SELECT
-        meal_id AS "mealId",
-        user_id AS "userId",
-        meal_type AS "mealType",
-        TO_CHAR(date, 'YYYY-MM-DD') AS date,
-        total_calories::float AS "totalCalories",
-        total_carbs::float AS "totalCarbs",
-        total_protein::float AS "totalProtein",
-        total_fat::float AS "totalFat",
-        created_at AS "createdAt"
-      FROM meals
-      WHERE user_id = $1
-        AND ($2::date IS NULL OR date = $2::date)
-      ORDER BY date DESC, created_at DESC
-    `;
-
-    const result = await pool.query(query, [
-      req.user.userId,
-      date || null
-    ]);
+    const result = await pool.query(
+      `SELECT
+         meal_id AS "mealId",
+         user_id AS "userId",
+         meal_type AS "mealType",
+         TO_CHAR(date, 'YYYY-MM-DD') AS date,
+         total_calories AS "totalCalories",
+         total_carbs AS "totalCarbs",
+         total_protein AS "totalProtein",
+         total_fat AS "totalFat",
+         created_at AS "createdAt"
+       FROM meals
+       WHERE user_id = $1
+       ORDER BY date DESC, created_at DESC`,
+      [req.user.userId]
+    );
 
     return res.status(200).json({
       total: result.rows.length,
@@ -490,13 +484,14 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/meals/:mealId
-// Lấy chi tiết một bữa ăn và danh sách món ăn
+// =====================================================
+// GET /api/meals/:mealId - CHI TIẾT BỮA ĂN
+// =====================================================
+
 router.get('/:mealId', async (req, res) => {
   try {
     const { mealId } = req.params;
 
-    // Kiểm tra định dạng UUID
     if (!UUID_REGEX.test(mealId)) {
       return res.status(400).json({
         error: {
@@ -506,17 +501,16 @@ router.get('/:mealId', async (req, res) => {
       });
     }
 
-  // Lấy thông tin bữa ăn và kiểm tra quyền sở hữu
     const mealResult = await pool.query(
       `SELECT
          meal_id AS "mealId",
          user_id AS "userId",
          meal_type AS "mealType",
-         TO_CHAR(date, 'YYYY-MM-DD') AS date,
-         total_calories::float AS "totalCalories",
-         total_carbs::float AS "totalCarbs",
-         total_protein::float AS "totalProtein",
-         total_fat::float AS "totalFat",
+         date,
+         total_calories AS "totalCalories",
+         total_carbs AS "totalCarbs",
+         total_protein AS "totalProtein",
+         total_fat AS "totalFat",
          created_at AS "createdAt"
        FROM meals
        WHERE meal_id = $1 AND user_id = $2`,
@@ -532,36 +526,24 @@ router.get('/:mealId', async (req, res) => {
       });
     }
 
-// Lấy danh sách món ăn trong bữa
-const itemsResult = await pool.query(
-  `SELECT
-     mi.item_id AS "itemId",
-     mi.food_id AS "foodId",
-     f.name AS "foodName",
-     mi.quantity::float AS quantity,
-     mi.unit,
-     ROUND(
-       (f.calories * mi.quantity / NULLIF(f.serving_size, 0))::numeric,
-       2
-     )::float AS calories,
-     ROUND(
-       (f.carbs * mi.quantity / NULLIF(f.serving_size, 0))::numeric,
-       2
-     )::float AS carbs,
-     ROUND(
-       (f.protein * mi.quantity / NULLIF(f.serving_size, 0))::numeric,
-       2
-     )::float AS protein,
-     ROUND(
-       (f.fat * mi.quantity / NULLIF(f.serving_size, 0))::numeric,
-       2
-     )::float AS fat
-   FROM meal_items mi
-   JOIN foods f ON mi.food_id = f.food_id
-   WHERE mi.meal_id = $1
-   ORDER BY mi.created_at ASC`,
-  [mealId]
-);
+    const itemsResult = await pool.query(
+      `SELECT
+         mi.item_id AS "itemId",
+         mi.food_id AS "foodId",
+         f.name AS "foodName",
+         mi.quantity,
+         mi.unit,
+         ROUND((f.calories * mi.quantity / NULLIF(f.serving_size, 0))::numeric, 2) AS calories,
+         ROUND((f.carbs * mi.quantity / NULLIF(f.serving_size, 0))::numeric, 2) AS carbs,
+         ROUND((f.protein * mi.quantity / NULLIF(f.serving_size, 0))::numeric, 2) AS protein,
+         ROUND((f.fat * mi.quantity / NULLIF(f.serving_size, 0))::numeric, 2) AS fat,
+         ROUND((f.fiber * mi.quantity / NULLIF(f.serving_size, 0))::numeric, 2) AS fiber
+       FROM meal_items mi
+       JOIN foods f ON mi.food_id = f.food_id
+       WHERE mi.meal_id = $1
+       ORDER BY mi.created_at ASC`,
+      [mealId]
+    );
 
     return res.status(200).json({
       message: 'Lấy chi tiết bữa ăn thành công',
@@ -570,7 +552,6 @@ const itemsResult = await pool.query(
         items: itemsResult.rows
       }
     });
-
   } catch (error) {
     console.error('[Get Meal Detail Error]', error);
 
@@ -583,13 +564,13 @@ const itemsResult = await pool.query(
   }
 });
 
+// =====================================================
+// DELETE /api/meals/:mealId/items/:itemId - XÓA MÓN ĂN
+// =====================================================
 
-// DELETE /api/meals/:mealId/items/:itemId
-// Xóa món ăn và cập nhật lại tổng dinh dưỡng
 router.delete('/:mealId/items/:itemId', async (req, res) => {
   const { mealId, itemId } = req.params;
 
-  // Kiểm tra UUID
   if (!UUID_REGEX.test(mealId)) {
     return res.status(400).json({
       error: {
@@ -617,7 +598,6 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
     await client.query('BEGIN');
     transactionStarted = true;
 
-    // Kiểm tra bữa ăn và quyền sở hữu
     const mealResult = await client.query(
       `SELECT meal_id
        FROM meals
@@ -638,7 +618,6 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
       });
     }
 
-    // Lấy thông tin món ăn cần xóa
     const itemResult = await client.query(
       `SELECT
          mi.item_id,
@@ -683,7 +662,6 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
       throw new Error('Dữ liệu dinh dưỡng không hợp lệ');
     }
 
-    // Tính lại dinh dưỡng của món cần xóa
     const ratio = quantity / servingSize;
 
     const removedNutrition = {
@@ -693,14 +671,12 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
       fat: Number((Number(item.fat || 0) * ratio).toFixed(2))
     };
 
-    // Xóa món ăn
     await client.query(
       `DELETE FROM meal_items
        WHERE item_id = $1 AND meal_id = $2`,
       [itemId, mealId]
     );
 
-    // Trừ dinh dưỡng khỏi tổng bữa ăn
     const totalResult = await client.query(
       `UPDATE meals
        SET
@@ -726,13 +702,6 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
     await client.query('COMMIT');
     transactionStarted = false;
 
-    await writeAuditLog({
-      userId: req.user.userId,
-      actionType: 'DELETE_MEAL_ITEM',
-      entityType: 'meal_item',
-      entityId: itemId,
-      status: 'success'
-    });
     return res.status(200).json({
       message: 'Xóa món ăn thành công',
       removedItem: {
@@ -743,12 +712,8 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
         unit: item.unit
       },
       removedNutrition,
-      totalCalories: Number(totalResult.rows[0].totalCalories),
-      totalCarbs: Number(totalResult.rows[0].totalCarbs),
-      totalProtein: Number(totalResult.rows[0].totalProtein),
-      totalFat: Number(totalResult.rows[0].totalFat)
+      ...totalResult.rows[0]
     });
-
   } catch (error) {
     if (transactionStarted) {
       await client.query('ROLLBACK');
@@ -762,7 +727,6 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
         code: 'INTERNAL_SERVER_ERROR'
       }
     });
-
   } finally {
     if (client) {
       client.release();
@@ -771,3 +735,4 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
 });
 
 module.exports = router;
+

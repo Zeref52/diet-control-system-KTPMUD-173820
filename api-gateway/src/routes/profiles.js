@@ -1,4 +1,7 @@
 
+
+'use strict';
+
 const express = require('express');
 const router = express.Router();
 
@@ -17,6 +20,7 @@ router.get('/', async (req, res) => {
          u.email,
          u.phone,
          u.bio,
+         u.avatar_url,
          u.role,
          p.age,
          p.gender,
@@ -32,11 +36,16 @@ router.get('/', async (req, res) => {
       [req.user.userId]
     );
 
-    return res.json({
-      profile: result.rows[0] || null
-    });
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        error: { message: 'Không tìm thấy tài khoản' }
+      });
+    }
+
+    return res.json({ profile: result.rows[0] });
   } catch (error) {
-    console.error('Get profile error:', error);
+    console.error('[GET PROFILE ERROR]', error);
+
     return res.status(500).json({
       error: { message: 'Không thể lấy hồ sơ cá nhân' }
     });
@@ -45,12 +54,15 @@ router.get('/', async (req, res) => {
 
 // POST /api/profile
 router.post('/', async (req, res) => {
+  const body = req.body || {};
+
   const {
     firstName,
     lastName,
     email,
     phone,
     bio,
+    avatarUrl,
     age,
     gender,
     height,
@@ -58,7 +70,30 @@ router.post('/', async (req, res) => {
     activityLevel,
     medicalConditions = [],
     allergies = []
-  } = req.body;
+  } = body;
+
+  const has = (key) =>
+    Object.prototype.hasOwnProperty.call(body, key);
+
+  const parsedEmail = typeof email === 'string'
+    ? email.trim().toLowerCase()
+    : '';
+
+  const parsedPhone = typeof phone === 'string'
+    ? phone.trim() || null
+    : null;
+
+  const parsedFirstName = typeof firstName === 'string'
+    ? firstName.trim() || null
+    : null;
+
+  const parsedLastName = typeof lastName === 'string'
+    ? lastName.trim() || null
+    : null;
+
+  const parsedBio = typeof bio === 'string'
+    ? bio.trim() || null
+    : null;
 
   const parsedAge = age === '' || age == null ? null : Number(age);
   const parsedHeight = height === '' || height == null ? null : Number(height);
@@ -66,7 +101,6 @@ router.post('/', async (req, res) => {
 
   const parsedGender = gender || null;
   const parsedActivity = activityLevel || null;
-  const parsedPhone = phone?.trim() || null;
 
   const validActivities = [
     'sedentary',
@@ -75,11 +109,6 @@ router.post('/', async (req, res) => {
     'active',
     'very_active'
   ];
-
-  const parsedEmail = email?.trim();
-  const parsedFirstName = firstName?.trim() || null;
-  const parsedLastName = lastName?.trim() || null;
-  const parsedBio = bio?.trim() || null;
 
   if (!parsedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsedEmail)) {
     return res.status(400).json({
@@ -142,33 +171,60 @@ router.post('/', async (req, res) => {
     });
   }
 
-  const client = await pool.connect();
+  if (has('avatarUrl') && avatarUrl !== null && avatarUrl !== '') {
+    const validAvatar =
+      typeof avatarUrl === 'string' &&
+      /^data:image\/(jpeg|png|webp);base64,/.test(avatarUrl) &&
+      avatarUrl.length <= 3500000;
+
+    if (!validAvatar) {
+      return res.status(400).json({
+        error: { message: 'Ảnh đại diện không hợp lệ hoặc quá lớn' }
+      });
+    }
+  }
+
+  let client;
+  let transactionStarted = false;
 
   try {
+    client = await pool.connect();
+
     await client.query('BEGIN');
+    transactionStarted = true;
 
     const userResult = await client.query(
       `UPDATE users
-       SET first_name = $1,
-           last_name = $2,
-           email = $3,
-           phone = $4,
-           bio = $5,
+       SET email = $1,
+           phone = CASE WHEN $2 THEN $3 ELSE phone END,
+           first_name = CASE WHEN $4 THEN $5 ELSE first_name END,
+           last_name = CASE WHEN $6 THEN $7 ELSE last_name END,
+           bio = CASE WHEN $8 THEN $9 ELSE bio END,
+           avatar_url = CASE WHEN $10 THEN $11 ELSE avatar_url END,
            updated_at = NOW()
-       WHERE user_id = $6
-       RETURNING first_name, last_name, email, phone, bio, role`,
+       WHERE user_id = $12
+       RETURNING first_name, last_name, email, phone,
+                 bio, avatar_url, role`,
       [
-        parsedFirstName,
-        parsedLastName,
         parsedEmail,
+        has('phone'),
         parsedPhone,
+        has('firstName'),
+        parsedFirstName,
+        has('lastName'),
+        parsedLastName,
+        has('bio'),
         parsedBio,
+        has('avatarUrl'),
+        avatarUrl || null,
         req.user.userId
       ]
     );
 
     if (userResult.rowCount === 0) {
       await client.query('ROLLBACK');
+      transactionStarted = false;
+
       return res.status(404).json({
         error: { message: 'Không tìm thấy tài khoản' }
       });
@@ -206,6 +262,7 @@ router.post('/', async (req, res) => {
     );
 
     await client.query('COMMIT');
+    transactionStarted = false;
 
     return res.json({
       message: 'Cập nhật hồ sơ thành công',
@@ -215,8 +272,15 @@ router.post('/', async (req, res) => {
       }
     });
   } catch (error) {
-    await client.query('ROLLBACK');
-    console.error('Update profile error:', error);
+    if (transactionStarted && client) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('[PROFILE ROLLBACK ERROR]', rollbackError);
+      }
+    }
+
+    console.error('[UPDATE PROFILE ERROR]', error);
 
     if (error.code === '23505') {
       return res.status(409).json({
@@ -228,7 +292,9 @@ router.post('/', async (req, res) => {
       error: { message: 'Không thể cập nhật hồ sơ' }
     });
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 });
 

@@ -1,5 +1,4 @@
 // Tiện ích cho test tích hợp: xóa dữ liệu người dùng giữa các lần chạy, giữ nguyên bảng foods (dữ liệu seed)
-require('dotenv').config();
 const { Pool } = require('pg');
 
 const pool = new Pool({
@@ -26,3 +25,4 @@ async function closeDb() {
 }
 
 module.exports = { pool, resetDb, closeDb };
+

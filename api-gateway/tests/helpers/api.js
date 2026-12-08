@@ -15,3 +15,4 @@ async function findFoodId(token, name) {
 }
 
 module.exports = { app, request, createUser, findFoodId };
+

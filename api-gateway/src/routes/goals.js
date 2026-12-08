@@ -4,7 +4,6 @@ const router = express.Router();
 
 const authMiddleware = require('../middleware/auth.middleware');
 const { pool } = require('../db/database');
-const { writeAuditLog } = require('../utils/audit');
 
 // Tất cả API Goals đều yêu cầu đăng nhập
 router.use(authMiddleware);
@@ -257,15 +256,6 @@ router.post('/', async (req, res) => {
     );
 
     const row = result.rows[0];
-
-// Ghi nhật ký tạo hoặc cập nhật mục tiêu
-await writeAuditLog({
-  userId,
-  actionType: 'UPDATE_GOALS',
-  entityType: 'goal',
-  entityId: row.goal_id,
-  status: 'success'
-});
 
     return res.status(200).json({
       message: 'Cập nhật mục tiêu thành công',

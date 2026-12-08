@@ -1,3 +1,5 @@
+'use strict';
+
 require('dotenv').config();
 console.log('[JWT CHECK]', Boolean(process.env.JWT_SECRET));
 
@@ -6,6 +8,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const authMiddleware = require('./middleware/auth.middleware');
+
 const app = express();
 
 // Tin cậy proxy của môi trường Codespaces
@@ -13,25 +16,26 @@ app.set('trust proxy', 1);
 
 const PORT = process.env.PORT || 3000;
 
-// Middleware
+// Security and middleware
 app.use(helmet());
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '4mb' }));
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100
 }));
 
-// Routes
+// API Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/foods', require('./routes/foods'));
 app.use('/api/meals', require('./routes/meals'));
 app.use('/api/goals', require('./routes/goals'));
+app.use('/api/plans', require('./routes/plans'));
+app.use('/api/recommendations', require('./routes/recommendations'));
 app.use('/api/reports', require('./routes/reports'));
 app.use('/api/alerts', require('./routes/alerts'));
-app.use('/api/profile', require('./routes/profile'));
-
-
+app.use('/api/profile', require('./routes/profiles'));
+// Authentication check
 app.get('/api/auth/me', authMiddleware, (req, res) => {
   res.status(200).json({
     message: 'Xác thực thành công',
@@ -41,7 +45,7 @@ app.get('/api/auth/me', authMiddleware, (req, res) => {
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({
+  res.status(200).json({
     status: 'ok',
     timestamp: new Date().toISOString(),
     service: 'diet-control-api-gateway'
@@ -50,7 +54,8 @@ app.get('/health', (req, res) => {
 
 // Error handling
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error('[API Error]', err.stack || err.message);
+
   res.status(err.status || 500).json({
     error: {
       message: err.message || 'Internal Server Error',
@@ -69,11 +74,13 @@ app.use((req, res) => {
   });
 });
 
-// Chỉ mở cổng khi chạy trực tiếp (npm start); khi chạy test thì không mở cổng
+// Start server
 if (require.main === module) {
   app.listen(PORT, () => {
+    console.log(`[JWT CHECK] ${Boolean(process.env.JWT_SECRET)}`);
     console.log(`API Gateway đang chạy tại http://localhost:${PORT}`);
   });
 }
 
 module.exports = app;
+

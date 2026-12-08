@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
+const { pool } = require('../db/database');
 
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -12,18 +13,7 @@ function authMiddleware(req, res, next) {
         });
     }
 
-    const parts = authHeader.split(' ');
-
-    if (parts.length !== 2 || !parts[1]) {
-      return res.status(401).json({
-        error: {
-            message: 'Token không hợp lệ',
-            code: 'INVALID_TOKEN'
-        }
-      });
-    }
-
-    const token = parts[1];
+    const token = authHeader.split(' ')[1];
     const jwtSecret = process.env.JWT_SECRET;
 
     if (!jwtSecret) {
@@ -37,16 +27,47 @@ function authMiddleware(req, res, next) {
 
     try {
         const decoded = jwt.verify(token, jwtSecret);
+
+        const result = await pool.query(
+            `SELECT token_version AS "tokenVersion"
+             FROM users
+             WHERE user_id = $1`,
+            [decoded.userId]
+        );
+
+        if (
+            result.rows.length === 0 ||
+            decoded.tokenVersion !== result.rows[0].tokenVersion
+        ) {
+            return res.status(401).json({
+                error: {
+                    message: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.',
+                    code: 'SESSION_REVOKED'
+                }
+            });
+        }
+
         req.user = decoded;
         next();
     } catch (error) {
-        return res.status(401).json({
+        if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+            return res.status(401).json({
+                error: {
+                    message: 'Token không hợp lệ hoặc đã hết hạn',
+                    code: 'INVALID_TOKEN'
+                }
+            });
+        }
+
+        console.error('[Auth Middleware Error]', error);
+        return res.status(500).json({
             error: {
-                message: 'Token không hợp lệ hoặc đã hết hạn',
-                code: 'INVALID_TOKEN'
+                message: 'Lỗi xác thực tài khoản',
+                code: 'AUTH_ERROR'
             }
         });
     }
 }
 
 module.exports = authMiddleware;
+
