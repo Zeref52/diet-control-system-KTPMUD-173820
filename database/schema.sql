@@ -1,19 +1,12 @@
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS unaccent;
+
 -- =========================================================
 -- HỆ THỐNG KIỂM SOÁT CHẾ ĐỘ ĂN
 -- PostgreSQL 14+
 -- File: database/schema.sql
---
--- Cách chạy:
---   1. Tạo database diet_control nếu chưa có.
---   2. Kết nối vào database diet_control.
---   3. Chạy file này bằng psql:
---        psql -U <user> -d diet_control -f schema.sql
---
--- Lưu ý: File này tạo cấu trúc bảng và chỉ mục, không tạo database.
 -- =========================================================
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- ---------------------------------------------------------
 -- 1. USERS
@@ -27,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(20) NOT NULL DEFAULT 'user'
         CHECK (role IN ('user', 'admin')),
+    token_version INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP
 );
@@ -35,7 +29,6 @@ CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
 
 -- ---------------------------------------------------------
 -- 2. PROFILES
--- Mỗi người dùng có tối đa một hồ sơ.
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS profiles (
     profile_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -58,10 +51,6 @@ CREATE TABLE IF NOT EXISTS profiles (
 
 -- ---------------------------------------------------------
 -- 3. FOODS
--- Đơn vị dinh dưỡng phải được thống nhất trong dữ liệu:
--- calories: kcal; carbs/protein/fat/fiber/sugar/sodium: gram hoặc mg
--- theo quy ước được nhóm ghi rõ trong Data Dictionary.
--- serving_size là khối lượng/thể tích của khẩu phần được mô tả.
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS foods (
     food_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -87,7 +76,6 @@ CREATE INDEX IF NOT EXISTS idx_foods_verified ON foods(is_verified);
 
 -- ---------------------------------------------------------
 -- 4. MEALS
--- date được giữ theo tên cột trong schema ban đầu.
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS meals (
     meal_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -129,7 +117,6 @@ CREATE INDEX IF NOT EXISTS idx_meal_items_food ON meal_items(food_id);
 
 -- ---------------------------------------------------------
 -- 6. GOALS
--- Một người dùng có tối đa một mục tiêu đang được lưu trong bảng.
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS goals (
     goal_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -152,7 +139,6 @@ CREATE TABLE IF NOT EXISTS goals (
     )
 );
 
--- UNIQUE(user_id) đã tạo chỉ mục cho user_id; không tạo index trùng.
 -- ---------------------------------------------------------
 -- 7. ALERTS
 -- ---------------------------------------------------------
@@ -176,7 +162,6 @@ CREATE INDEX IF NOT EXISTS idx_alerts_user_read
 
 -- ---------------------------------------------------------
 -- 8. AUDIT_LOGS
--- Giữ lịch sử thao tác kể cả khi tài khoản bị xóa; user_id thành NULL.
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS audit_logs (
     log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -210,8 +195,6 @@ CREATE INDEX IF NOT EXISTS idx_reports_user ON reports(user_id);
 
 -- ---------------------------------------------------------
 -- 10. DELEGATIONS
--- Đề xuất bổ sung cho chức năng ủy quyền người nhà.
--- owner_user_id: người cấp quyền; delegate_user_id: người được cấp quyền.
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS delegations (
     delegation_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -237,11 +220,11 @@ CREATE INDEX IF NOT EXISTS idx_delegations_delegate_status
     ON delegations(delegate_user_id, status);
 
 -- =========================================================
--- Ghi chú đồng bộ tài liệu:
--- 1. Cập nhật ERD và Data Dictionary theo đúng các bảng/cột ở trên.
--- 2. Bảng meals dùng cột "date", không phải "meal_date".
--- 3. Bảng meal_items có created_at.
--- 4. Bảng profiles có UNIQUE(user_id), quan hệ USERS 1:1 PROFILES.
--- 5. Bảng delegations là phần bổ sung đề xuất; xác nhận với SRS trước khi nộp.
--- 6. PostgreSQL tự tạo index cho PRIMARY KEY và UNIQUE constraints.
+-- GHI CHÚ
+-- 1. users.token_version dùng để quản lý phiên JWT.
+-- 2. unaccent hỗ trợ tìm kiếm tiếng Việt không dấu.
+-- 3. meals sử dụng cột date.
+-- 4. profiles có UNIQUE(user_id).
+-- 5. delegations phục vụ chức năng ủy quyền.
 -- =========================================================
+```
