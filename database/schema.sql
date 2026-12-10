@@ -269,3 +269,47 @@ CREATE TABLE IF NOT EXISTS plan_logs (
 
 CREATE INDEX IF NOT EXISTS idx_plan_logs_plan
     ON plan_logs(plan_id);
+
+-- ---------------------------------------------------------
+-- BỔ SUNG 10/12: KẾ HOẠCH CÁ NHÂN (BMI, lịch ăn theo nhịp sinh hoạt)
+-- ---------------------------------------------------------
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS goal_type VARCHAR(10)
+    CHECK (goal_type IS NULL OR goal_type IN ('lose', 'maintain', 'gain'));
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS target_weight DECIMAL(5,2)
+    CHECK (target_weight IS NULL OR target_weight > 0);
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS weekly_rate DECIMAL(4,2)
+    CHECK (weekly_rate IS NULL OR (weekly_rate >= 0 AND weekly_rate <= 1));
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS chronotype VARCHAR(20)
+    CHECK (chronotype IS NULL OR chronotype IN ('early', 'office', 'night_owl', 'night_shift'));
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS meal_schedule JSONB;
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS plan_start_date DATE;
+
+-- Theo dõi cân nặng theo thời gian (vẽ lộ trình thực tế)
+CREATE TABLE IF NOT EXISTS weight_logs (
+    log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    log_date DATE NOT NULL,
+    weight DECIMAL(5,2) NOT NULL CHECK (weight > 0 AND weight < 400),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, log_date)
+);
+
+-- ---------------------------------------------------------
+-- BỔ SUNG 10/12: NHẬP MÓN THEO KHUNG GIỜ + KHẨU PHẦN KHÔNG CẦN CÂN
+-- ---------------------------------------------------------
+ALTER TABLE meals ADD COLUMN IF NOT EXISTS slot VARCHAR(30);
+CREATE INDEX IF NOT EXISTS idx_meals_user_date_slot ON meals(user_id, date, slot);
+
+ALTER TABLE meal_items ADD COLUMN IF NOT EXISTS portion_label VARCHAR(60);
+
+CREATE TABLE IF NOT EXISTS food_portions (
+    portion_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    food_id UUID NOT NULL REFERENCES foods(food_id) ON DELETE CASCADE,
+    unit_name VARCHAR(40) NOT NULL,
+    grams DECIMAL(8,2) NOT NULL CHECK (grams > 0),
+    is_default BOOLEAN NOT NULL DEFAULT FALSE,
+    sort_order INT NOT NULL DEFAULT 0,
+    UNIQUE (food_id, unit_name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_food_portions_food ON food_portions(food_id);
