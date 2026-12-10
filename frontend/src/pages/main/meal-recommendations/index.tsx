@@ -117,7 +117,12 @@ function NutritionCard({
 
 export default function MealRecommendationsPage() {
   const [date, setDate] = useState(getToday);
-  const [mealType, setMealType] = useState<MealType>("breakfast");
+  const [mealType, setMealType] = useState<MealType>(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("mealType");
+    return (["breakfast", "lunch", "dinner", "snack"] as const).includes(fromUrl as MealType)
+      ? (fromUrl as MealType)
+      : "breakfast";
+  });
   const [data, setData] = useState<RecommendationResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [addingFoodId, setAddingFoodId] = useState("");

@@ -1,0 +1,27 @@
+{
+  "name": "diet-control-ktpmud",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DietCare - He thong kiem soat che do an (KTPMUD Nhom 5). Thu muc goc dung cho Vercel.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:api": "npm --prefix api-gateway run dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "test": "npm --prefix api-gateway test",
+    "build": "npm --prefix frontend run build",
+    "db:setup": "node api-gateway/src/db/migrate.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.3",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1"
+  }
+}

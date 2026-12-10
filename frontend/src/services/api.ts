@@ -1,6 +1,7 @@
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.DEV ? "http://localhost:3000/api" : "/api")
 ).replace(/\/+$/, "");
 
 export async function apiRequest<T>(
@@ -42,6 +43,15 @@ export async function apiRequest<T>(
   const data = contentType.includes("application/json")
     ? await response.json().catch(() => null)
     : await response.text().catch(() => "");
+
+  // Phiên đăng nhập hết hạn / bị thu hồi -> về trang đăng nhập
+  if (response.status === 401 && token && !endpoint.includes("auth/")) {
+    localStorage.removeItem("token");
+    sessionStorage.removeItem("token");
+    if (!window.location.pathname.startsWith("/signin")) {
+      window.location.assign("/signin?expired=1");
+    }
+  }
 
   if (!response.ok) {
     const message =

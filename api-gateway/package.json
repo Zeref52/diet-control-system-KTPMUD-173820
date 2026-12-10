@@ -5,6 +5,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
+    "db:setup": "node src/db/migrate.js",
     "dev": "nodemon src/index.js",
     "test": "jest --runInBand --coverage"
   },

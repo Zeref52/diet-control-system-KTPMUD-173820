@@ -1,26 +1,20 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router";
-
 import AppLayout from "@/components/layout/app-layout";
-import CalendarPage from "@/pages/main/calendar";
-import EcommercePage from "@/pages/main/dashboard/ecommerce";
-import FormElementsPage from "@/pages/main/forms/form-elements";
-import { BlankPage, Error404Page } from "@/pages/main/pages";
-import ProfilePage from "@/pages/main/profile";
-import BasicTablesPage from "@/pages/main/tables/basic-tables";
-import FoodsPage from "@/pages/main/foods";
-import ReportsPage from "@/pages/main/reports";
-import NotificationsPage from "@/pages/main/notifications";
-import MealRecommendationsPage from "@/pages/main/meal-recommendations";
-
+import HomePage from "@/pages/main/home";
+import { Error404Page } from "@/pages/main/pages";
 import { AuthLayout, SignInPage, SignUpPage } from "@/pages/others/auth";
-import Avatars from "@/pages/others/ui-elements/avatars";
-import Badges from "@/pages/others/ui-elements/badges";
-import Buttons from "@/pages/others/ui-elements/buttons";
-import Images from "@/pages/others/ui-elements/images";
-import Videos from "@/pages/others/ui-elements/videos";
-
 import "flatpickr/dist/flatpickr.css";
+
+const CalendarPage = lazy(() => import("@/pages/main/calendar"));
+const DiaryPage = lazy(() => import("@/pages/main/diary"));
+const PlanPage = lazy(() => import("@/pages/main/plan"));
+const FormElementsPage = lazy(() => import("@/pages/main/forms/form-elements"));
+const ProfilePage = lazy(() => import("@/pages/main/profile"));
+const FoodsPage = lazy(() => import("@/pages/main/foods"));
+const ReportsPage = lazy(() => import("@/pages/main/reports"));
+const NotificationsPage = lazy(() => import("@/pages/main/notifications"));
+const MealRecommendationsPage = lazy(() => import("@/pages/main/meal-recommendations"));
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const token =
@@ -36,6 +30,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
+    <Suspense fallback={<div className="p-6 text-sm text-gray-500">Đang tải...</div>}>
     <Routes>
       <Route
         element={
@@ -44,33 +39,21 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route index element={<EcommercePage />} />
-
-        <Route path="/profile" element={<ProfilePage />} />
+        <Route index element={<HomePage />} />
+        <Route path="/diary" element={<DiaryPage />} />
+        <Route path="/plan" element={<PlanPage />} />
         <Route path="/calendar" element={<CalendarPage />} />
-        <Route path="/blank" element={<BlankPage />} />
-
-        <Route path="/form-elements" element={<FormElementsPage />} />
-
-        {/* Thực phẩm */}
-        <Route path="/basic-tables" element={<BasicTablesPage />} />
+        <Route path="/meal-recommendations" element={<MealRecommendationsPage />} />
         <Route path="/foods" element={<FoodsPage />} />
-
-        <Route
-          path="/meal-recommendations"
-          element={<MealRecommendationsPage />}
-        />
-
         <Route path="/reports" element={<ReportsPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/habits" element={<FormElementsPage />} />
 
+        {/* Đường dẫn cũ */}
+        <Route path="/basic-tables" element={<Navigate to="/diary" replace />} />
+        <Route path="/form-elements" element={<Navigate to="/habits" replace />} />
         <Route path="/alerts" element={<Navigate to="/notifications" replace />} />
-        <Route path="/avatars" element={<Avatars />} />
-        <Route path="/badge" element={<Badges />} />
-        <Route path="/buttons" element={<Buttons />} />
-        <Route path="/images" element={<Images />} />
-        <Route path="/videos" element={<Videos />} />
-
       </Route>
 
       <Route element={<AuthLayout />}>
@@ -81,5 +64,6 @@ export default function App() {
       <Route path="/error-404" element={<Error404Page />} />
       <Route path="*" element={<Error404Page />} />
     </Routes>
+    </Suspense>
   );
 }

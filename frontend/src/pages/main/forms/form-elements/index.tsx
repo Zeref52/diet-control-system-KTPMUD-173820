@@ -304,7 +304,7 @@ export default function FormElementsPage() {
         description="Đề xuất, thiết lập và theo dõi kế hoạch sức khỏe."
       />
 
-      <PageBreadcrumb pageTitle="Mục tiêu dinh dưỡng" />
+      <PageBreadcrumb pageTitle="Thói quen ăn uống" />
 
       <div className="space-y-6">
         <div>

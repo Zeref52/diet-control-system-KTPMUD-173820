@@ -425,7 +425,7 @@ export default function PersonalInformationSection({
         <div className="mt-4 flex items-center gap-4 sm:gap-6">
           <Avatar className="size-16 shrink-0 sm:size-20">
             <AvatarImage
-              src={profileData.avatarUrl || "/images/user/owner.png"}
+              src={profileData.avatarUrl || "/images/user/default-avatar.svg"}
               alt={profileData.fullName || "Ảnh đại diện người dùng"}
             />
 

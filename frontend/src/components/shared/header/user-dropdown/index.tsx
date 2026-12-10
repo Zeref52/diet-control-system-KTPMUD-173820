@@ -53,7 +53,7 @@ export default function UserDropdown() {
 
   const [isOpen, setIsOpen] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(
-    () => localStorage.getItem("profileAvatar") || "/images/user/owner.png",
+    () => localStorage.getItem("profileAvatar") || "/images/user/default-avatar.svg",
   );
 
   const currentUser = getCurrentUser();
@@ -61,7 +61,7 @@ export default function UserDropdown() {
   useEffect(() => {
     const syncAvatar = () => {
       setAvatarUrl(
-        localStorage.getItem("profileAvatar") || "/images/user/owner.png",
+        localStorage.getItem("profileAvatar") || "/images/user/default-avatar.svg",
       );
     };
 

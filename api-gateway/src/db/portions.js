@@ -79,15 +79,27 @@ async function seedPortions(client) {
      WHERE NOT EXISTS (SELECT 1 FROM food_portions p WHERE p.food_id = f.food_id)`
   );
 
+  const params = [];
   for (const food of rows) {
     for (const p of portionsFor(food)) {
-      await client.query(
-        `INSERT INTO food_portions (food_id, unit_name, grams, is_default, sort_order)
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (food_id, unit_name) DO NOTHING`,
-        [food.food_id, p.unitName, p.grams, p.isDefault, p.sortOrder]
-      );
+      params.push(food.food_id, p.unitName, p.grams, p.isDefault, p.sortOrder);
     }
+  }
+
+  // Chèn theo lô 300 dòng để nhanh khi chạy trên CSDL đám mây
+  const BATCH = 300 * 5;
+  for (let start = 0; start < params.length; start += BATCH) {
+    const chunk = params.slice(start, start + BATCH);
+    const placeholders = [];
+    for (let j = 0; j < chunk.length; j += 5) {
+      placeholders.push(`($${j + 1}, $${j + 2}, $${j + 3}, $${j + 4}, $${j + 5})`);
+    }
+    await client.query(
+      `INSERT INTO food_portions (food_id, unit_name, grams, is_default, sort_order)
+       VALUES ${placeholders.join(', ')}
+       ON CONFLICT (food_id, unit_name) DO NOTHING`,
+      chunk
+    );
   }
 
   return rows.length;

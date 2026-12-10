@@ -1,5 +1,5 @@
 
-name: Backend CI
+name: CI
 
 on:
   push:
@@ -64,3 +64,24 @@ jobs:
           DB_NAME: diet_control
           JWT_SECRET: ci-test-secret-not-for-production
         run: npm test
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Type check and build
+        working-directory: frontend
+        run: npm run build
