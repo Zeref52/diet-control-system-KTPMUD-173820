@@ -1,4 +1,3 @@
-```sql
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 
@@ -227,4 +226,46 @@ CREATE INDEX IF NOT EXISTS idx_delegations_delegate_status
 -- 4. profiles có UNIQUE(user_id).
 -- 5. delegations phục vụ chức năng ủy quyền.
 -- =========================================================
-```
+
+-- ---------------------------------------------------------
+-- BỔ SUNG 09/12: cột hồ sơ dùng cho Web App (profiles.js)
+-- ---------------------------------------------------------
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 0;
+
+-- ---------------------------------------------------------
+-- BỔ SUNG 09/12: kế hoạch ăn uống (plans.js)
+-- ---------------------------------------------------------
+-- 11. PLANS
+CREATE TABLE IF NOT EXISTS plans (
+    plan_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL UNIQUE
+        REFERENCES users(user_id) ON DELETE CASCADE,
+    type VARCHAR(20) NOT NULL
+        CHECK (type IN (
+            'balanced', 'vegetables', 'regular',
+            'tracking', 'custom'
+        )),
+    title VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    duration INT NOT NULL CHECK (duration BETWEEN 1 AND 365),
+    start_date DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 12. PLAN_LOGS
+CREATE TABLE IF NOT EXISTS plan_logs (
+    log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    plan_id UUID NOT NULL
+        REFERENCES plans(plan_id) ON DELETE CASCADE,
+    completed_date DATE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (plan_id, completed_date)
+);
+
+CREATE INDEX IF NOT EXISTS idx_plan_logs_plan
+    ON plan_logs(plan_id);
