@@ -10,7 +10,7 @@ const pool = new Pool({
 });
 
 // Không dùng TRUNCATE ... CASCADE vì sẽ xóa luôn bảng foods (foods.created_by tham chiếu users)
-const USER_TABLES = ['meal_items', 'meals', 'alerts', 'reports', 'goals', 'profiles', 'audit_logs', 'delegations'];
+const USER_TABLES = ['weight_logs', 'plan_logs', 'plans', 'meal_items', 'meals', 'alerts', 'reports', 'goals', 'profiles', 'audit_logs', 'delegations'];
 
 async function resetDb() {
   for (const table of USER_TABLES) {

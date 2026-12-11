@@ -185,14 +185,14 @@ router.post('/login', async (req, res) => {
                 tokenVersion: user.tokenVersion
             },
             jwtSecret,
-            { expiresIn: '1h' }
+            { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
         );
 
         return res.status(200).json({
             message: 'Đăng nhập thành công',
             token,
             tokenType: 'Bearer',
-            expiresIn: 3600,
+            expiresIn: process.env.JWT_EXPIRES_IN || '24h',
             user: {
                 userId: user.userId,
                 email: user.email,

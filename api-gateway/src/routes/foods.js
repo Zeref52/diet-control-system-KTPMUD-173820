@@ -108,19 +108,35 @@ router.get('/search', async (req, res) => {
       });
     }
 
+    const term = q.trim().slice(0, 60);
     const result = await pool.query(
       `SELECT
-        food_id AS "foodId",
-        name,
-        calories::float8 AS calories,
-        carbs::float8 AS carbs,
-        protein::float8 AS protein,
-        fat::float8 AS fat
-       FROM foods
-       WHERE unaccent(name) ILIKE unaccent($1)
-       ORDER BY name
-       LIMIT $2`,
-      [`%${q.trim()}%`, parsedLimit]
+        f.food_id AS "foodId",
+        f.name,
+        f.category,
+        f.serving_size::float8 AS "servingSize",
+        f.serving_unit AS "servingUnit",
+        f.calories::float8 AS calories,
+        f.carbs::float8 AS carbs,
+        f.protein::float8 AS protein,
+        f.fat::float8 AS fat,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'portionId', p.portion_id,
+            'unitName', p.unit_name,
+            'grams', p.grams::float8,
+            'isDefault', p.is_default
+          ) ORDER BY p.sort_order)
+          FROM food_portions p WHERE p.food_id = f.food_id
+        ), '[]'::json) AS portions
+       FROM foods f
+       WHERE unaccent(f.name) ILIKE unaccent($1)
+       ORDER BY
+         CASE WHEN unaccent(f.name) ILIKE unaccent($2) THEN 0 ELSE 1 END,
+         length(f.name),
+         f.name
+       LIMIT $3`,
+      [`%${term}%`, `${term}%`, Math.min(parsedLimit, 50)]
     );
     return res.status(200).json({
       query: q,
@@ -144,6 +160,12 @@ router.get('/search', async (req, res) => {
 router.get('/:foodId', async (req, res) => {
   try {
     const { foodId } = req.params;
+
+    if (!/^[0-9a-f-]{36}$/i.test(foodId)) {
+      return res.status(400).json({
+        error: { message: 'Mã món ăn không hợp lệ', code: 'INVALID_FOOD_ID' },
+      });
+    }
 
     const result = await pool.query(
       `SELECT

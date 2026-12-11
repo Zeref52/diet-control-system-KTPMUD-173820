@@ -4,12 +4,18 @@
 
 ## 1. Giới thiệu
 
-Dự án xây dựng hệ thống kiểm soát chế độ ăn, hỗ trợ người dùng ghi chép bữa ăn, theo dõi dinh dưỡng, thiết lập mục tiêu và tạo báo cáo.
+Web App tiếng Việt giúp người quan tâm tới sức khỏe kiểm soát chế độ ăn:
 
-Backend được xây dựng theo mô hình REST API, sử dụng PostgreSQL để lưu trữ dữ liệu.
+- **Kế hoạch & BMI**: nhập tuổi, giới tính, chiều cao, cân nặng → tính BMI theo chuẩn châu Á, BMR/TDEE, gợi ý mục tiêu (giảm/giữ/tăng cân), calo mỗi ngày và lộ trình theo tuần.
+- **Lịch ăn theo nhịp sinh hoạt**: thiên về sáng, giờ hành chính, thiên về đêm, làm ca đêm, hoặc tự chỉnh giờ và số bữa (2–6 bữa). Calo được chia theo từng bữa.
+- **Nhật ký ăn theo khung giờ**: tự chọn bữa theo giờ hiện tại, tìm món khi đang gõ (không dấu), chọn khẩu phần quen thuộc (bát, đĩa, ổ, suất) thay vì cân gram, món gần đây, lặp lại bữa hôm qua.
+- Cảnh báo vượt chỉ tiêu, gợi ý "Hôm nay ăn gì?", lịch theo dõi, báo cáo PDF.
+
+Bản chạy online: frontend + API trên Vercel, CSDL PostgreSQL trên Neon.
 
 ## 2. Công nghệ sử dụng
 
+- **Frontend:** React 19, Vite, Tailwind CSS, TypeScript
 - **Backend:** Node.js, Express.js
 - **Database:** PostgreSQL
 - **Authentication:** JSON Web Token (JWT)
@@ -17,12 +23,15 @@ Backend được xây dựng theo mô hình REST API, sử dụng PostgreSQL đ�
 - **PDF:** PDFKit
 - **Testing:** Jest, Supertest
 - **Container:** Docker, Docker Compose
+- **Deploy:** Vercel (frontend + Serverless API), Neon (PostgreSQL)
 
 ## 3. Cấu trúc dự án
 
 ```text
 diet-control-system-KTPMUD-173820/
-├── api/
+├── api/index.js          # điểm vào Serverless Function cho Vercel
+├── vercel.json           # cấu hình deploy
+├── frontend/             # React + Vite
 ├── api-gateway/
 │   ├── src/
 │   │   ├── routes/
@@ -166,7 +175,9 @@ API hoạt động bình thường khi trả về trạng thái `ok`.
 | `/api/goals` | Quản lý mục tiêu dinh dưỡng |
 | `/api/reports` | Báo cáo dinh dưỡng |
 | `/api/alerts` | Quản lý cảnh báo |
-| `/api/profiles` | Quản lý hồ sơ người dùng |
+| `/api/profile` | Quản lý hồ sơ người dùng |
+| `/api/health` | BMI, kế hoạch cá nhân, lịch ăn, cân nặng |
+| `/api/diary` | Nhật ký ăn theo khung giờ, khẩu phần, lặp lại bữa |
 
 Các API yêu cầu xác thực sử dụng JWT Bearer Token.
 
@@ -192,13 +203,32 @@ Lưu ý:
 - Sử dụng dữ liệu kiểm thử phù hợp với cấu hình trong test.
 - Không sử dụng dữ liệu quan trọng của môi trường thực tế để chạy kiểm thử.
 
-## 8. Tài liệu dự án
+## 8. Chạy frontend và deploy online
+
+Chạy thử trên máy (backend đang chạy ở cổng 3000):
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Deploy lên Vercel (một lần):
+
+1. Vào vercel.com, đăng nhập bằng GitHub, chọn **Add New → Project**, import repo này, để nguyên Root Directory là thư mục gốc.
+2. Ở tab **Storage**, thêm **Neon (Postgres)**, chọn vùng Singapore. Vercel tự thêm biến `DATABASE_URL`.
+3. Ở **Settings → Environment Variables**, thêm `JWT_SECRET` (chuỗi ngẫu nhiên dài).
+4. Bấm **Deploy**. Lần truy cập đầu tiên, API tự tạo bảng và nạp 150 món ăn.
+
+Kiểm tra: mở `https://<tên-dự-án>.vercel.app/health`.
+
+## 9. Tài liệu dự án
 
 - `TEST_REPORT.md`: Báo cáo kiểm thử.
 - `docs/`: Tài liệu phân tích và thiết kế hệ thống.
 - `database/`: Schema và dữ liệu cơ sở dữ liệu.
 - `wireframes/`: Thiết kế giao diện.
 
-## 9. License
+## 10. License
 
 Xem file `LICENSE` trong repository.

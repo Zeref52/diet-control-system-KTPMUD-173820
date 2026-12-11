@@ -736,3 +736,4 @@ router.delete('/:mealId/items/:itemId', async (req, res) => {
 
 module.exports = router;
 
+module.exports.createNutritionAlerts = createNutritionAlerts;
