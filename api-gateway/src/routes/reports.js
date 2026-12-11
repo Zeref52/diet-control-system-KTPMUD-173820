@@ -6,7 +6,14 @@ const { randomUUID } = require('crypto');
 const authMiddleware = require('../middleware/auth.middleware');
 const { pool } = require('../db/database');
 
-const PDFDocument = require('pdfkit');
+// Nạp pdfkit lười: chỉ require khi xuất PDF lần đầu, để lỗi nạp module không làm sập cả API khi khởi động.
+let PDFDocument = null;
+function loadPdfKit() {
+  if (!PDFDocument) {
+    PDFDocument = require('pdfkit');
+  }
+  return PDFDocument;
+}
 const path = require('path');
 
 const FONT_PATH = path.join(__dirname, '../../fonts/DejaVuSans.ttf');
@@ -216,7 +223,8 @@ router.get('/:reportId/pdf', async (req, res) => {
       `attachment; filename="report-${reportId}.pdf"`
     );
 
-    const doc = new PDFDocument({
+    const PDF = loadPdfKit();
+    const doc = new PDF({
       size: 'A4',
       margin: 50
     });
