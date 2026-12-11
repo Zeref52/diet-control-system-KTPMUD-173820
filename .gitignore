@@ -144,3 +144,5 @@ vite.config.ts.timestamp-*
 
 # Generated PDF reports
 api-gateway/reports/generated/
+# Ghi chu rieng cho tro ly AI, khong dua len repo
+CLAUDE.md

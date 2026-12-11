@@ -42,7 +42,6 @@ export { ChevronRightIcon } from "./chevron-right";
 export { ChevronUpIcon } from "./chevron-up";
 export { ChevronUpDownIcon } from "./chevron-up-down";
 export { ChipIcon } from "./chip";
-export { ClaudeIcon } from "./claude";
 export { ClockIcon } from "./clock";
 export { CodeIcon } from "./code";
 export { CopyIcon } from "./copy";
