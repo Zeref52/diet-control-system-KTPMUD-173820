@@ -2,6 +2,8 @@
 
 **Hệ thống kiểm soát chế độ ăn cho người quan tâm tới sức khỏe** – Đồ án KTPMUD.
 
+**Bản chạy online:** https://dietcare-n05.vercel.app
+
 ## 1. Giới thiệu
 
 Web App tiếng Việt giúp người quan tâm tới sức khỏe kiểm soát chế độ ăn:
