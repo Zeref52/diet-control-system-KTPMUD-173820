@@ -75,10 +75,10 @@ export default function ChangePasswordModal({
       <DialogContent className="max-w-[calc(100%-2rem)] rounded-3xl p-6 sm:max-w-146 sm:p-10">
         <DialogHeader className="gap-2 pe-14 text-start">
           <DialogTitle className="text-xl font-semibold text-gray-800 sm:text-2xl dark:text-white/90">
-            Change Password
+            Đổi mật khẩu
           </DialogTitle>
           <DialogDescription className="text-sm text-gray-500 dark:text-gray-400">
-            Use a strong password to protect your account
+            Dùng mật khẩu mạnh, ít nhất 8 ký tự, để bảo vệ tài khoản
           </DialogDescription>
         </DialogHeader>
 
@@ -91,22 +91,22 @@ export default function ChangePasswordModal({
             data-invalid={Boolean(errors.currentPassword)}
             className="gap-1.5"
           >
-            <FieldLabel>Current Password</FieldLabel>
+            <FieldLabel>Mật khẩu hiện tại</FieldLabel>
             <Input
               type="password"
               {...register("currentPassword")}
-              placeholder="Enter current password"
+              placeholder="Nhập mật khẩu hiện tại"
               aria-invalid={errors.currentPassword ? "true" : undefined}
             />
             <FieldError errors={[errors.currentPassword]} />
           </Field>
 
           <Field data-invalid={Boolean(errors.newPassword)} className="gap-1.5">
-            <FieldLabel>New Password</FieldLabel>
+            <FieldLabel>Mật khẩu mới</FieldLabel>
             <Input
               type="password"
               {...register("newPassword")}
-              placeholder="Enter new password"
+              placeholder="Ít nhất 8 ký tự"
               aria-invalid={errors.newPassword ? "true" : undefined}
             />
             <FieldError errors={[errors.newPassword]} />
@@ -116,11 +116,11 @@ export default function ChangePasswordModal({
             data-invalid={Boolean(errors.confirmPassword)}
             className="gap-1.5"
           >
-            <FieldLabel>Confirm Password</FieldLabel>
+            <FieldLabel>Nhập lại mật khẩu mới</FieldLabel>
             <Input
               type="password"
               {...register("confirmPassword")}
-              placeholder="Confirm new password"
+              placeholder="Nhập lại mật khẩu mới"
               aria-invalid={errors.confirmPassword ? "true" : undefined}
             />
             <FieldError errors={[errors.confirmPassword]} />
@@ -136,12 +136,12 @@ export default function ChangePasswordModal({
             <DialogClose
               render={
                 <Button variant="outline" type="button" disabled={isSubmitting}>
-                  Close
+                  Đóng
                 </Button>
               }
             />
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : "Save Changes"}
+              {isSubmitting ? "Đang lưu..." : "Lưu thay đổi"}
             </Button>
           </DialogFooter>
         </form>
