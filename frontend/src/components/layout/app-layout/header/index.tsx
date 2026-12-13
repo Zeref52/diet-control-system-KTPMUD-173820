@@ -60,13 +60,13 @@ export default function AppHeader() {
             )}
           </Button>
 
-          {/* Diet Control brand */}
+          {/* DietCare brand */}
           <Link to="/" className="flex items-center gap-2 xl:hidden">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
               D
             </div>
             <span className="text-lg font-bold text-gray-900 dark:text-white">
-              Diet Control
+              DietCare
             </span>
           </Link>
 
@@ -81,7 +81,13 @@ export default function AppHeader() {
           </Button>
 
           <div className="hidden xl:block">
-            <form onSubmit={(e) => e.preventDefault()}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = inputRef.current?.value.trim() ?? "";
+                window.location.assign(q ? `/foods?q=${encodeURIComponent(q)}` : "/foods");
+              }}
+            >
               <Field className="xl:w-107.5">
                 <InputGroup className="border-gray-200 bg-transparent dark:border-gray-800 dark:bg-white/3">
                   <InputGroupAddon align="inline-start">

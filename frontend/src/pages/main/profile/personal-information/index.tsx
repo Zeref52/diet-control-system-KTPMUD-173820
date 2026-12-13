@@ -13,7 +13,6 @@ import { apiRequest } from "@/services/api";
 import { defaultPersonalInfo } from "./data";
 import EditPersonalInfoDialog from "./edit-dialog";
 import InfoField from "./info-field";
-import SocialLinks from "./social-links";
 import type { PersonalInfo, PersonalInfoCardProps } from "./types";
 
 type ActivityLevel =
@@ -440,7 +439,7 @@ export default function PersonalInformationSection({
             </h3>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 sm:text-sm dark:text-gray-400">
-              <span>{profileData.role}</span>
+              <span>{profileData.role === "admin" ? "Quản trị viên" : "Thành viên"}</span>
 
               {profileData.location && (
                 <>
@@ -467,9 +466,6 @@ export default function PersonalInformationSection({
             <InfoField label="Giới thiệu" value={profileData.bio} />
           </div>
 
-          <div className="flex flex-col gap-6">
-            <SocialLinks socialLinks={profileData.socialLinks} />
-          </div>
         </div>
 
         {hasHealthInfo && (

@@ -10,8 +10,8 @@ export default function CalendarPage() {
   return (
     <div>
       <PageMeta
-        title="React.js Calendar Dashboard | Diet Control - React.js Admin Dashboard Template"
-        description="This is React.js Calendar Dashboard page for Diet Control - React.js Tailwind CSS Admin Dashboard Template"
+        title="Lịch theo dõi | DietCare"
+        description="Lịch các bữa ăn đã ghi theo ngày, tuần, tháng"
       />
       <PageBreadcrumb pageTitle="Lịch theo dõi" />
       <Calendar />

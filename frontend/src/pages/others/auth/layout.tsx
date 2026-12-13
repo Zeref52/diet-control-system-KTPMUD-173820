@@ -19,7 +19,7 @@ export default function AuthLayout() {
                   D
                 </div>
                 <span className="text-3xl font-bold text-white">
-                  Diet Control
+                  DietCare
                 </span>
               </Link>
 

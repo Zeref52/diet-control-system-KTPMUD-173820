@@ -222,22 +222,22 @@ export default function Calendar() {
               <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                   {
-                    label: "Calories",
+                    label: "Calo",
                     value: dailyTotals.calories,
                     unit: "kcal",
                   },
                   {
-                    label: "Carbs",
+                    label: "Tinh bột",
                     value: dailyTotals.carbs,
                     unit: "g",
                   },
                   {
-                    label: "Protein",
+                    label: "Đạm",
                     value: dailyTotals.protein,
                     unit: "g",
                   },
                   {
-                    label: "Fat",
+                    label: "Chất béo",
                     value: dailyTotals.fat,
                     unit: "g",
                   },

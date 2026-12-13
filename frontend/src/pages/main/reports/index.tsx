@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Chart from "react-apexcharts";
 import type { ApexOptions } from "apexcharts";
 import { apiRequest } from "@/services/api";
+import { PageMeta } from "@/components/shared/page-meta";
 
 type Period = "day" | "week" | "month";
 
@@ -124,6 +125,11 @@ function StatCard({
   );
 }
 
+function formatVnDate(value: string) {
+  const [y, m, d] = String(value).slice(0, 10).split("-");
+  return y && m && d ? `${d}/${m}/${y}` : value;
+}
+
 export default function ReportsPage() {
   const [period, setPeriod] = useState<Period>("day");
   const [report, setReport] = useState<ReportResponse | null>(null);
@@ -180,7 +186,7 @@ export default function ReportsPage() {
     },
     dataLabels: { enabled: false },
     xaxis: {
-      categories: ["Calories", "Carbs", "Protein", "Fat"],
+      categories: ["Calo", "Tinh bột", "Đạm", "Chất béo"],
     },
     yaxis: {
       labels: {
@@ -216,6 +222,7 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
+      <PageMeta title="Báo cáo dinh dưỡng | DietCare" description="Tổng hợp dinh dưỡng theo ngày, tuần, tháng" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
@@ -276,7 +283,7 @@ export default function ReportsPage() {
           <div className="rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-500 dark:border-gray-800 dark:bg-white/[0.03]">
             Khoảng thời gian:{" "}
             <strong className="text-gray-800 dark:text-white">
-              {report.startDate} đến {report.endDate}
+              {formatVnDate(report.startDate)} đến {formatVnDate(report.endDate)}
             </strong>
             <span className="ml-4">
               Số bữa ăn:{" "}
@@ -287,10 +294,10 @@ export default function ReportsPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard title="Calories" value={nutrition.calories} unit="kcal" target={goals?.calories} />
-            <StatCard title="Carbohydrate" value={nutrition.carbs} unit="g" target={goals?.carbs} />
-            <StatCard title="Protein" value={nutrition.protein} unit="g" target={goals?.protein} />
-            <StatCard title="Fat" value={nutrition.fat} unit="g" target={goals?.fat} />
+            <StatCard title="Calo" value={nutrition.calories} unit="kcal" target={goals?.calories} />
+            <StatCard title="Tinh bột" value={nutrition.carbs} unit="g" target={goals?.carbs} />
+            <StatCard title="Đạm" value={nutrition.protein} unit="g" target={goals?.protein} />
+            <StatCard title="Chất béo" value={nutrition.fat} unit="g" target={goals?.fat} />
           </div>
 
           <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">

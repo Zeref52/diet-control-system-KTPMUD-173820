@@ -25,7 +25,7 @@ export default function AppSidebarHeader({
 
         {showContent && (
           <span className="text-xl font-bold text-gray-900 dark:text-white">
-            Diet Control
+            DietCare
           </span>
         )}
       </Link>

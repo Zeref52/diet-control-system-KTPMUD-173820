@@ -146,7 +146,7 @@
     }
   },
   "header": {
-    "searchPlaceholder": "Tìm kiếm hoặc nhập lệnh...",
+    "searchPlaceholder": "Tìm món ăn, ví dụ: pho bo...",
     "toggleSidebar": "Ẩn/hiện thanh bên",
     "notifications": {
       "title": "Thông báo",

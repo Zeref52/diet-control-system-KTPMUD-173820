@@ -342,7 +342,7 @@ export default function PlanPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24">
-      <PageMeta title="Kế hoạch của tôi | Diet Control" description="BMI, mục tiêu cân nặng và lịch ăn cá nhân" />
+      <PageMeta title="Kế hoạch của tôi | DietCare" description="BMI, mục tiêu cân nặng và lịch ăn cá nhân" />
 
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Kế hoạch của tôi</h1>

@@ -9,7 +9,7 @@ export interface SignInHeaderProps {
 
 export default function SignInHeader({
   title = "Đăng nhập",
-  description = "Nhập email và mật khẩu để truy cập tài khoản Diet Control.",
+  description = "Nhập email và mật khẩu để truy cập tài khoản DietCare.",
   className,
 }: SignInHeaderProps) {
   return (
