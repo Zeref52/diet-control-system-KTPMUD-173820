@@ -5,9 +5,9 @@ import { Link } from "react-router";
 import type { Error404Props } from "./types";
 
 export default function Error404({
-  title = "ERROR",
-  description = "We can’t seem to find the page you are looking for!",
-  homeLinkText = "Back to Home Page",
+  title = "Không tìm thấy trang",
+  description = "Trang bạn tìm không tồn tại hoặc đã được chuyển sang địa chỉ khác.",
+  homeLinkText = "Về trang chủ",
   homeHref = "/",
   className,
 }: Error404Props) {
