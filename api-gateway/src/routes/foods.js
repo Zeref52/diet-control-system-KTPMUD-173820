@@ -1,6 +1,12 @@
 const express = require('express');
 const router = express.Router();
 
+// Món cơ bản, hay ăn hằng ngày: ưu tiên lên đầu khi tìm kiếm
+const STAPLE_FOODS = [
+  'Cơm trắng', 'Phở bò', 'Bánh mì thịt', 'Bún chả', 'Cơm tấm', 'Bún bò Huế',
+  'Trứng chiên', 'Rau muống xào', 'Canh chua cá', 'Thịt kho trứng', 'Sữa chua', 'Chuối'
+];
+
 const { pool } = require('../db/database');
 
 // GET /api/foods?page=1&limit=150&q=phở
@@ -130,13 +136,18 @@ router.get('/search', async (req, res) => {
           FROM food_portions p WHERE p.food_id = f.food_id
         ), '[]'::json) AS portions
        FROM foods f
+       LEFT JOIN (
+         SELECT food_id, COUNT(*) AS uses FROM meal_items GROUP BY food_id
+       ) u ON u.food_id = f.food_id
        WHERE unaccent(f.name) ILIKE unaccent($1)
        ORDER BY
          CASE WHEN unaccent(f.name) ILIKE unaccent($2) THEN 0 ELSE 1 END,
+         COALESCE(array_position($4::text[], f.name::text), 999),
+         COALESCE(u.uses, 0) DESC,
          length(f.name),
          f.name
        LIMIT $3`,
-      [`%${term}%`, `${term}%`, Math.min(parsedLimit, 50)]
+      [`%${term}%`, `${term}%`, Math.min(parsedLimit, 50), STAPLE_FOODS]
     );
     return res.status(200).json({
       query: q,

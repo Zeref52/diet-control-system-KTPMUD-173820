@@ -64,7 +64,7 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageMeta title="Tổng quan | Diet Control" description="Tình hình ăn uống hôm nay" />
+      <PageMeta title="Hôm nay | DietCare" description="Tình hình ăn uống hôm nay" />
 
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{greeting}</h1>

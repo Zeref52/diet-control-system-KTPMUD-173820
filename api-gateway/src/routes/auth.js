@@ -26,6 +26,9 @@ function normalizeEmail(email) {
 router.post('/register', async (req, res) => {
     try {
         const { email, password } = req.body || {};
+        const cleanName = (value) => (typeof value === 'string' ? value.trim().slice(0, 100) || null : null);
+        const firstName = cleanName(req.body?.firstName);
+        const lastName = cleanName(req.body?.lastName);
 
         const normalizedEmail = normalizeEmail(email);
 
@@ -67,13 +70,13 @@ router.post('/register', async (req, res) => {
 
         // Tạo tài khoản
         const result = await pool.query(
-            `INSERT INTO users (email, password_hash)
-             VALUES ($1, $2)
+            `INSERT INTO users (email, password_hash, first_name, last_name)
+             VALUES ($1, $2, $3, $4)
              RETURNING
                 user_id AS "userId",
                 email,
                 role`,
-            [normalizedEmail, passwordHash]
+            [normalizedEmail, passwordHash, firstName, lastName]
         );
 
         const user = result.rows[0];

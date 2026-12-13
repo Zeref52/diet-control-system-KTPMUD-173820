@@ -19,8 +19,8 @@ export default defineConfig({
       includeAssets: ["favicon.png"],
 
       manifest: {
-        name: "Diet Control",
-        short_name: "Diet Control",
+        name: "DietCare",
+        short_name: "DietCare",
         description: "Ứng dụng kiểm soát chế độ ăn và dinh dưỡng",
         theme_color: "#16a34a",
         background_color: "#111827",
@@ -47,7 +47,7 @@ export default defineConfig({
 
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
 
         // Tăng giới hạn cache từ 2 MB lên 3 MB.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

@@ -62,6 +62,8 @@ export default function SignUpFormFields() {
         body: JSON.stringify({
           email: data.email.trim(),
           password: data.password,
+          firstName: data.fname.trim(),
+          lastName: data.lname.trim(),
         }),
       });
 

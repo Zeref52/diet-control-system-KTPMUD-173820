@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const MOBILE_BREAKPOINT = 1280; // xl breakpoint — matches Diet Control sidebar's xl:translate-x-0
+const MOBILE_BREAKPOINT = 1280; // xl breakpoint — matches DietCare sidebar's xl:translate-x-0
 
 export function useIsMobile() {
   const [isMobile, setIsMobile] = useState<boolean | undefined>(undefined);

@@ -19,7 +19,6 @@ import type { PersonalInfo } from "../types";
 
 import PersonalDetailsFields from "./personal-details-fields";
 import HealthInfoFields from "./health-info-fields";
-import SocialLinksFields from "./social-links-fields";
 import AvatarUploadSection from "./avatar-upload-section";
 
 import {
@@ -184,11 +183,6 @@ export default function EditPersonalInfoDialog({
               />
 
               <HealthInfoFields
-                register={register}
-                errors={errors}
-              />
-
-              <SocialLinksFields
                 register={register}
                 errors={errors}
               />

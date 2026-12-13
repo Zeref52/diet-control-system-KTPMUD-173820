@@ -300,7 +300,7 @@ export default function FormElementsPage() {
   return (
     <div>
       <PageMeta
-        title="Mục tiêu dinh dưỡng | Diet Control"
+        title="Thói quen ăn uống | DietCare"
         description="Đề xuất, thiết lập và theo dõi kế hoạch sức khỏe."
       />
 

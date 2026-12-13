@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/services/api";
+import { PageMeta } from "@/components/shared/page-meta";
 
 type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 
@@ -247,6 +248,7 @@ export default function MealRecommendationsPage() {
 
   return (
     <div className="space-y-6">
+      <PageMeta title="Hôm nay ăn gì? | DietCare" description="Gợi ý món theo lượng dinh dưỡng còn lại" />
       <div>
         <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
           Hôm nay ăn gì?
@@ -333,25 +335,25 @@ export default function MealRecommendationsPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <NutritionCard
-                title="Calories đã ăn"
+                title="Calo đã ăn"
                 value={data.consumed?.calories || 0}
                 target={data.goals?.calories}
                 unit="kcal"
               />
               <NutritionCard
-                title="Carbohydrate đã ăn"
+                title="Tinh bột đã ăn"
                 value={data.consumed?.carbs || 0}
                 target={data.goals?.carbs}
                 unit="g"
               />
               <NutritionCard
-                title="Protein đã ăn"
+                title="Đạm đã ăn"
                 value={data.consumed?.protein || 0}
                 target={data.goals?.protein}
                 unit="g"
               />
               <NutritionCard
-                title="Fat đã ăn"
+                title="Chất béo đã ăn"
                 value={data.consumed?.fat || 0}
                 target={data.goals?.fat}
                 unit="g"
@@ -369,25 +371,25 @@ export default function MealRecommendationsPage() {
 
             <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
               <div>
-                <p className="text-xs text-gray-500">Calories</p>
+                <p className="text-xs text-gray-500">Calo</p>
                 <p className="mt-1 font-semibold text-gray-800 dark:text-white">
                   {formatNumber(data.remaining?.calories)} kcal
                 </p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Carbs</p>
+                <p className="text-xs text-gray-500">Tinh bột</p>
                 <p className="mt-1 font-semibold text-gray-800 dark:text-white">
                   {formatNumber(data.remaining?.carbs)} g
                 </p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Protein</p>
+                <p className="text-xs text-gray-500">Đạm</p>
                 <p className="mt-1 font-semibold text-gray-800 dark:text-white">
                   {formatNumber(data.remaining?.protein)} g
                 </p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Fat</p>
+                <p className="text-xs text-gray-500">Chất béo</p>
                 <p className="mt-1 font-semibold text-gray-800 dark:text-white">
                   {formatNumber(data.remaining?.fat)} g
                 </p>
@@ -450,25 +452,25 @@ export default function MealRecommendationsPage() {
 
                     <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
                       <div>
-                        <p className="text-xs text-gray-500">Calories</p>
+                        <p className="text-xs text-gray-500">Calo</p>
                         <p className="mt-1 font-medium text-gray-800 dark:text-white">
                           {formatNumber(food.calories)} kcal
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-gray-500">Carbs</p>
+                        <p className="text-xs text-gray-500">Tinh bột</p>
                         <p className="mt-1 font-medium text-gray-800 dark:text-white">
                           {formatNumber(food.carbs)} g
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-gray-500">Protein</p>
+                        <p className="text-xs text-gray-500">Đạm</p>
                         <p className="mt-1 font-medium text-gray-800 dark:text-white">
                           {formatNumber(food.protein)} g
                         </p>
                       </div>
                       <div>
-                        <p className="text-xs text-gray-500">Fat</p>
+                        <p className="text-xs text-gray-500">Chất béo</p>
                         <p className="mt-1 font-medium text-gray-800 dark:text-white">
                           {formatNumber(food.fat)} g
                         </p>

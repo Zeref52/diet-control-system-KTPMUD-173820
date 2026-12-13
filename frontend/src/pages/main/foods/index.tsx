@@ -1,6 +1,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { apiRequest } from "@/services/api";
+import { PageMeta } from "@/components/shared/page-meta";
 
 type Food = {
   foodId: string;
@@ -41,8 +42,9 @@ function formatNumber(value: number | string | undefined) {
 
 export default function FoodsPage() {
   const [foods, setFoods] = useState<Food[]>([]);
-  const [search, setSearch] = useState("");
-  const [keyword, setKeyword] = useState("");
+  const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
+  const [search, setSearch] = useState(initialQuery);
+  const [keyword, setKeyword] = useState(initialQuery);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -102,6 +104,7 @@ export default function FoodsPage() {
 
   return (
     <div className="space-y-6">
+      <PageMeta title="Danh sách thực phẩm | DietCare" description="Tra cứu dinh dưỡng 150 món ăn Việt" />
       <div>
         <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">
           Danh sách thực phẩm
@@ -166,10 +169,10 @@ export default function FoodsPage() {
                     <th className="px-4 py-3 font-medium">Tên thực phẩm</th>
                     <th className="px-4 py-3 font-medium">Nhóm</th>
                     <th className="px-4 py-3 font-medium">Khẩu phần</th>
-                    <th className="px-4 py-3 text-right font-medium">Calories</th>
-                    <th className="px-4 py-3 text-right font-medium">Carbs</th>
-                    <th className="px-4 py-3 text-right font-medium">Protein</th>
-                    <th className="px-4 py-3 text-right font-medium">Fat</th>
+                    <th className="px-4 py-3 text-right font-medium">Calo</th>
+                    <th className="px-4 py-3 text-right font-medium">Tinh bột</th>
+                    <th className="px-4 py-3 text-right font-medium">Đạm</th>
+                    <th className="px-4 py-3 text-right font-medium">Chất béo</th>
                     <th className="px-4 py-3 text-center font-medium">Xác minh</th>
                   </tr>
                 </thead>

@@ -306,7 +306,7 @@ export default function DiaryPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageMeta title="Nhật ký ăn | Diet Control" description="Ghi món ăn theo bữa trong ngày" />
+      <PageMeta title="Nhật ký ăn | DietCare" description="Ghi món ăn theo bữa trong ngày" />
 
       {/* Chọn ngày */}
       <div className="flex items-center justify-between gap-3">

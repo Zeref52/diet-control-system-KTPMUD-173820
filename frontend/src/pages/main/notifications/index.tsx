@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "@/services/api";
+import { PageMeta } from "@/components/shared/page-meta";
 
 interface Alert {
   alertId: string;
@@ -82,6 +83,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
+      <PageMeta title="Cảnh báo dinh dưỡng | DietCare" description="Cảnh báo khi vượt chỉ tiêu" />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">

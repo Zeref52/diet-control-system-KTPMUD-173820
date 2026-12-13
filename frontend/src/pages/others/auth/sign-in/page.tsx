@@ -6,8 +6,8 @@ export default function SignInPage() {
   return (
     <>
       <PageMeta
-        title="Đăng nhập | Diet Control"
-        description="Đăng nhập vào hệ thống quản lý chế độ ăn và dinh dưỡng Diet Control"
+        title="Đăng nhập | DietCare"
+        description="Đăng nhập vào hệ thống quản lý chế độ ăn và dinh dưỡng DietCare"
       />
       <SignIn />
     </>
