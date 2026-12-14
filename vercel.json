@@ -4,16 +4,27 @@
   "installCommand": "npm install --omit=dev",
   "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "{database/**,api-gateway/fonts/**}"
+      "includeFiles": "{database/**,api-gateway/fonts/**,node_modules/pdfkit/js/data/**}"
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/health", "destination": "/api" },
-    { "source": "/((?!api/|assets/|sw\\.js|workbox-).*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/health",
+      "destination": "/api"
+    },
+    {
+      "source": "/((?!api/|assets/|sw\\.js|workbox-).*)",
+      "destination": "/index.html"
+    }
   ]
 }

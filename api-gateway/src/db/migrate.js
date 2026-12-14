@@ -10,6 +10,7 @@
  */
 
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { pool } = require('./database');
 const { seedPortions } = require('./portions');
@@ -24,9 +25,34 @@ function readSql(file) {
     .replace(/^```(sql)?\s*$/gm, '');
 }
 
-async function migrate({ log = console.log } = {}) {
+function schemaHash() {
+  return crypto.createHash('sha1')
+    .update(readSql('schema.sql'))
+    .update('portions-v1')
+    .digest('hex');
+}
+
+/**
+ * Kiểm tra nhanh: nếu CSDL đã chạy đúng phiên bản schema này thì bỏ qua,
+ * tránh chạy lại toàn bộ schema.sql ở mỗi lần máy chủ khởi động (làm chậm request đầu).
+ */
+async function isUpToDate(client, hash) {
+  try {
+    const { rows } = await client.query(
+      `SELECT value FROM app_meta WHERE key = 'schema_hash'`
+    );
+    return rows.length > 0 && rows[0].value === hash;
+  } catch {
+    return false; // chưa có bảng app_meta
+  }
+}
+
+async function migrate({ log = console.log, force = false } = {}) {
+  const hash = schemaHash();
   const client = await pool.connect();
   try {
+    if (!force && await isUpToDate(client, hash)) return;
+
     // Khóa để nhiều instance không chạy cùng lúc
     await client.query('SELECT pg_advisory_lock(727001)');
 
@@ -40,6 +66,15 @@ async function migrate({ log = console.log } = {}) {
 
     const added = await seedPortions(client);
     if (added > 0) log(`[DB] Đã tạo khẩu phần cho ${added} món`);
+
+    await client.query(
+      `CREATE TABLE IF NOT EXISTS app_meta (key VARCHAR(50) PRIMARY KEY, value TEXT NOT NULL)`
+    );
+    await client.query(
+      `INSERT INTO app_meta (key, value) VALUES ('schema_hash', $1)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+      [hash]
+    );
 
     await client.query('SELECT pg_advisory_unlock(727001)');
   } finally {
@@ -62,7 +97,7 @@ function ensureDatabase() {
 }
 
 if (require.main === module) {
-  migrate()
+  migrate({ force: true })
     .then(() => {
       console.log('[DB] Khởi tạo CSDL xong');
       return pool.end();

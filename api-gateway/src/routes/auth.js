@@ -9,7 +9,8 @@ const authMiddleware = require('../middleware/auth.middleware');
 const router = express.Router();
 
 const EMAIL_REGEX = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
-const SALT_ROUNDS = 12;
+// 10 vòng: đủ an toàn (OWASP khuyến nghị tối thiểu 10) và nhanh hơn khoảng 3 lần so với 12 trên máy chủ serverless
+const SALT_ROUNDS = 10;
 
 // Chuẩn hóa và kiểm tra email
 function normalizeEmail(email) {
