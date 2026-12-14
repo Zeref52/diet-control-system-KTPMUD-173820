@@ -67,3 +67,35 @@ export async function apiRequest<T>(
 
   return data as T;
 }
+
+/**
+ * Tải file (vd. PDF) từ API kèm token đăng nhập và lưu về máy.
+ */
+export async function apiDownload(endpoint: string, fileName: string) {
+  const token =
+    localStorage.getItem("token") || sessionStorage.getItem("token");
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/${endpoint.replace(/^\/+/, "")}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new Error("Không thể kết nối máy chủ. Vui lòng thử lại.");
+  }
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => null);
+    throw new Error(data?.error?.message || "Không tải được file.");
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+}

@@ -7,7 +7,7 @@ import { defaultDangerActions } from "./data";
 import type { DangerZoneProps } from "./types";
 
 export default function DangerZone({
-  title = "Danger Zone",
+  title = "Quản lý tài khoản",
   items = defaultDangerActions,
   className,
   onLogout,

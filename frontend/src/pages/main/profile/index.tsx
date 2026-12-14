@@ -2,6 +2,7 @@
 import { PageBreadcrumb } from "@/components/shared/page-breadcrumb";
 import { PageMeta } from "@/components/shared/page-meta";
 import { apiRequest } from "@/services/api";
+import { useState } from "react";
 import type { ChangePasswordFormData } from "./security/types";
 import DangerZone from "./danger";
 import PersonalInformationSection from "./personal-information";
@@ -43,33 +44,39 @@ export default function ProfilePage() {
     }
   };
 
-  // Xóa tài khoản
-  const handleDeleteAccount = async () => {
-    const password = window.prompt(
-      "Nhập mật khẩu hiện tại để xác nhận xóa tài khoản:",
-    );
+  // Xóa tài khoản: hộp xác nhận có ô mật khẩu ẩn ký tự
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
-    if (password === null) return;
+  const handleDeleteAccount = () => {
+    setDeletePassword("");
+    setDeleteError("");
+    setDeleteOpen(true);
+  };
 
-    if (!password.trim()) {
-      alert("Bạn chưa nhập mật khẩu.");
+  const confirmDeleteAccount = async () => {
+    if (!deletePassword.trim()) {
+      setDeleteError("Bạn chưa nhập mật khẩu.");
       return;
     }
-
+    setDeleting(true);
+    setDeleteError("");
     try {
       await apiRequest("/auth/delete-account", {
         method: "DELETE",
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password: deletePassword }),
       });
-
+      setDeleteOpen(false);
       alert("Tài khoản đã được xóa.");
       clearLoginSession();
     } catch (error) {
-      alert(
-        error instanceof Error
-          ? error.message
-          : "Không thể xóa tài khoản.",
+      setDeleteError(
+        error instanceof Error ? error.message : "Không thể xóa tài khoản.",
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -100,6 +107,56 @@ export default function ProfilePage() {
           />
         </div>
       </div>
+      {deleteOpen && (
+        <div
+          className="fixed inset-0 z-99999 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-account-title"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void confirmDeleteAccount();
+            }}
+            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl dark:bg-gray-900"
+          >
+            <h4 id="delete-account-title" className="text-lg font-semibold text-gray-900 dark:text-white">
+              Xóa tài khoản
+            </h4>
+            <p className="text-sm text-gray-600 dark:text-gray-300">
+              Toàn bộ hồ sơ, kế hoạch và nhật ký ăn sẽ bị xóa vĩnh viễn, không khôi phục được.
+              Nhập mật khẩu hiện tại để xác nhận.
+            </p>
+            <input
+              type="password"
+              autoFocus
+              autoComplete="current-password"
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+              placeholder="Mật khẩu hiện tại"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-gray-800 outline-none focus:border-red-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+            />
+            {deleteError && <p className="text-sm text-red-600">{deleteError}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(false)}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 dark:border-gray-700 dark:text-gray-200"
+              >
+                Hủy
+              </button>
+              <button
+                type="submit"
+                disabled={deleting}
+                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? "Đang xóa..." : "Xóa vĩnh viễn"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Chart from "react-apexcharts";
 import type { ApexOptions } from "apexcharts";
-import { apiRequest } from "@/services/api";
+import { apiDownload, apiRequest } from "@/services/api";
 import { PageMeta } from "@/components/shared/page-meta";
 
 type Period = "day" | "week" | "month";
@@ -135,6 +135,7 @@ export default function ReportsPage() {
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
 
   const loadReport = useCallback(async () => {
     setLoading(true);
@@ -167,6 +168,20 @@ export default function ReportsPage() {
   useEffect(() => {
     void loadReport();
   }, [loadReport]);
+
+  async function exportPdf() {
+    if (!report) return;
+    setExporting(true);
+    setError("");
+    try {
+      const name = `BaoCao_DietCare_${report.startDate}_${report.endDate}.pdf`;
+      await apiDownload(`/reports/${report.reportId}/pdf`, name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không xuất được PDF.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const nutrition = report?.data?.nutrition ?? emptyNutrition;
   const goals = report?.data?.goals;
@@ -234,11 +249,11 @@ export default function ReportsPage() {
         </div>
 
         <button
-          onClick={() => window.print()}
-          disabled={!report || loading}
+          onClick={() => void exportPdf()}
+          disabled={!report || loading || exporting}
           className="rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Xuất PDF
+          {exporting ? "Đang tạo PDF..." : "Xuất PDF"}
         </button>
       </div>
 
