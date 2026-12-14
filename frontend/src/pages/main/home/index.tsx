@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
+import { InstallAppCard } from "@/components/shared/install-app";
 import { PageMeta } from "@/components/shared/page-meta";
 import {
   BMI_COLORS,
@@ -62,13 +63,24 @@ export default function HomePage() {
   const hour = new Date().getHours();
   const greeting = hour < 11 ? "Chào buổi sáng" : hour < 14 ? "Chào buổi trưa" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 
+  // Người dùng mới (chưa có kế hoạch): đưa vào phần thiết lập từng bước trước
+  let skippedStart = false;
+  try {
+    skippedStart = sessionStorage.getItem("skip-start") === "1";
+  } catch {
+    /* bỏ qua */
+  }
+  if (!loading && health && !health.configured && !skippedStart) {
+    return <Navigate to="/start" replace />;
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <PageMeta title="Hôm nay | DietCare" description="Tình hình ăn uống hôm nay" />
+      <PageMeta title="Tổng quan hôm nay | DietCare" description="Tình hình ăn uống hôm nay" />
 
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{greeting}</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">Tình hình ăn uống hôm nay của bạn.</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Tổng quan ăn uống hôm nay của bạn.</p>
       </div>
 
       {error && (
@@ -85,8 +97,8 @@ export default function HomePage() {
           <p className="mt-1 text-sm text-green-800 dark:text-green-300">
             Nhập tuổi, giới tính, chiều cao, cân nặng. Hệ thống tính BMI, gợi ý mục tiêu, calo mỗi ngày và lịch ăn theo nhịp sinh hoạt của bạn.
           </p>
-          <Link to="/plan" className="mt-4 inline-block rounded-lg bg-green-600 px-5 py-2.5 font-semibold text-white hover:bg-green-700">
-            Lập kế hoạch của tôi
+          <Link to="/start" className="mt-4 inline-block rounded-lg bg-green-600 px-5 py-2.5 font-semibold text-white hover:bg-green-700">
+            Thiết lập kế hoạch từng bước
           </Link>
         </section>
       )}
@@ -174,6 +186,8 @@ export default function HomePage() {
           </section>
         </div>
       )}
+
+      {!loading && <InstallAppCard />}
     </div>
   );
 }

@@ -69,9 +69,24 @@ export default function SignUpFormFields() {
 
       setSuccessMessage(result.message || "Đăng ký thành công!");
 
-      setTimeout(() => {
-        navigate("/signin");
-      }, 1500);
+      // Đăng nhập luôn rồi đưa vào phần thiết lập kế hoạch từng bước
+      try {
+        const login = await apiRequest<{ token: string; user: unknown }>("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: data.email.trim().toLowerCase(),
+            password: data.password,
+            remember: true,
+          }),
+        });
+        sessionStorage.removeItem("token");
+        sessionStorage.removeItem("user");
+        localStorage.setItem("token", login.token);
+        localStorage.setItem("user", JSON.stringify(login.user));
+        void navigate("/start", { replace: true });
+      } catch {
+        setTimeout(() => navigate("/signin"), 1200);
+      }
     } catch (error) {
       setApiError(
         error instanceof Error

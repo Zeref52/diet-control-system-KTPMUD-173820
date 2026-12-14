@@ -180,7 +180,10 @@ router.post('/login', async (req, res) => {
             });
         }
 
-        // Tạo JWT
+        // Tạo JWT: chọn "Ghi nhớ đăng nhập" thì giữ phiên 7 ngày
+        const expiresIn = req.body?.remember === true
+            ? (process.env.JWT_REMEMBER_EXPIRES_IN || '7d')
+            : (process.env.JWT_EXPIRES_IN || '24h');
         const token = jwt.sign(
             {
                 userId: user.userId,
@@ -189,14 +192,14 @@ router.post('/login', async (req, res) => {
                 tokenVersion: user.tokenVersion
             },
             jwtSecret,
-            { expiresIn: process.env.JWT_EXPIRES_IN || '24h' }
+            { expiresIn }
         );
 
         return res.status(200).json({
             message: 'Đăng nhập thành công',
             token,
             tokenType: 'Bearer',
-            expiresIn: process.env.JWT_EXPIRES_IN || '24h',
+            expiresIn,
             user: {
                 userId: user.userId,
                 email: user.email,

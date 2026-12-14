@@ -347,13 +347,14 @@ export default function PlanPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Kế hoạch của tôi</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Từ chỉ số BMI, hệ thống gợi ý mục tiêu, lượng calo mỗi ngày và lịch ăn hợp với nhịp sinh hoạt của bạn.
+          Trình tự: chỉ số cơ thể, BMI, mục tiêu, calo mục tiêu mỗi ngày, rồi lịch ăn theo nhịp sinh hoạt.{" "}
+          <Link to="/start" className="text-green-700 underline dark:text-green-400">Thiết lập lại từng bước</Link>
         </p>
       </div>
 
       {!data?.configured && (
         <div className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">
-          Bước đầu tiên: nhập 4 thông tin cơ thể bên dưới, xem kết quả rồi bấm <b>Lưu kế hoạch</b>.
+          Mới dùng lần đầu? <Link to="/start" className="font-semibold underline">Thiết lập theo từng bước</Link> (chỉ số cơ thể, mục tiêu, vận động, nhịp sinh hoạt, calo mục tiêu).
         </div>
       )}
 
@@ -449,45 +450,22 @@ export default function PlanPage() {
       {ready && plan && (
         <>
           {/* 2. BMI */}
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Card title="2. Chỉ số BMI">
-              <div className="flex items-end gap-3">
-                <span className="text-4xl font-bold text-gray-900 dark:text-white">{fmt(plan.bmi, 1)}</span>
-                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${BMI_COLORS[plan.bmiCategory] || ""}`}>
-                  {plan.bmiLabel}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                BMI = cân nặng / (chiều cao m)² · chuẩn cho người châu Á
-              </p>
-              <BmiScale bmi={plan.bmi} />
-              <p className="mt-4 text-sm text-gray-700 dark:text-gray-300">
-                Cân nặng khỏe mạnh với chiều cao của bạn: <b>{fmt(plan.healthyWeight.min, 1)} – {fmt(plan.healthyWeight.max, 1)} kg</b>.{" "}
-                {plan.bmiAdvice}
-              </p>
-            </Card>
-
-            <Card title="Năng lượng cơ thể">
-              <dl className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <dt className="text-gray-500 dark:text-gray-400">BMR (nghỉ ngơi)</dt>
-                  <dd className="text-xl font-semibold text-gray-900 dark:text-white">{fmt(plan.bmr)} kcal</dd>
-                </div>
-                <div>
-                  <dt className="text-gray-500 dark:text-gray-400">TDEE (cả ngày)</dt>
-                  <dd className="text-xl font-semibold text-gray-900 dark:text-white">{fmt(plan.tdee)} kcal</dd>
-                </div>
-                <div className="col-span-2 rounded-xl bg-green-50 p-4 dark:bg-green-500/10">
-                  <dt className="text-green-800 dark:text-green-300">Chỉ tiêu mỗi ngày</dt>
-                  <dd className="text-3xl font-bold text-green-700 dark:text-green-300">{fmt(plan.dailyCalories)} kcal</dd>
-                  <p className="mt-1 text-xs text-green-800 dark:text-green-300">
-                    Đạm {fmt(plan.macros.protein)} g · Tinh bột {fmt(plan.macros.carbs)} g · Chất béo {fmt(plan.macros.fat)} g
-                    {plan.goalType !== "maintain" && ` · ${plan.goalType === "lose" ? "thâm hụt" : "dư"} ${fmt(plan.dailyDelta)} kcal/ngày`}
-                  </p>
-                </div>
-              </dl>
-            </Card>
-          </div>
+          <Card title="2. Chỉ số BMI">
+            <div className="flex items-end gap-3">
+              <span className="text-4xl font-bold text-gray-900 dark:text-white">{fmt(plan.bmi, 1)}</span>
+              <span className={`rounded-full px-3 py-1 text-sm font-semibold ${BMI_COLORS[plan.bmiCategory] || ""}`}>
+                {plan.bmiLabel}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              BMI = cân nặng / (chiều cao m)² · chuẩn cho người châu Á
+            </p>
+            <BmiScale bmi={plan.bmi} />
+            <p className="mt-4 text-sm text-gray-700 dark:text-gray-300">
+              Cân nặng khỏe mạnh với chiều cao của bạn: <b>{fmt(plan.healthyWeight.min, 1)} – {fmt(plan.healthyWeight.max, 1)} kg</b>.{" "}
+              {plan.bmiAdvice}
+            </p>
+          </Card>
 
           {/* 3. Mục tiêu */}
           <Card
@@ -561,8 +539,30 @@ export default function PlanPage() {
             ))}
           </Card>
 
-          {/* 4. Lịch ăn theo nhịp sinh hoạt */}
-          <Card title="4. Lịch ăn theo nhịp sinh hoạt">
+          {/* 4. Calo mục tiêu */}
+          <Card title="4. Calo mục tiêu mỗi ngày">
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-gray-500 dark:text-gray-400">BMR (nghỉ ngơi)</dt>
+                <dd className="text-xl font-semibold text-gray-900 dark:text-white">{fmt(plan.bmr)} kcal</dd>
+              </div>
+              <div>
+                <dt className="text-gray-500 dark:text-gray-400">TDEE (cả ngày)</dt>
+                <dd className="text-xl font-semibold text-gray-900 dark:text-white">{fmt(plan.tdee)} kcal</dd>
+              </div>
+              <div className="col-span-2 rounded-xl bg-green-50 p-4 dark:bg-green-500/10">
+                <dt className="text-green-800 dark:text-green-300">Chỉ tiêu mỗi ngày</dt>
+                <dd className="text-3xl font-bold text-green-700 dark:text-green-300">{fmt(plan.dailyCalories)} kcal</dd>
+                <p className="mt-1 text-xs text-green-800 dark:text-green-300">
+                  Đạm {fmt(plan.macros.protein)} g · Tinh bột {fmt(plan.macros.carbs)} g · Chất béo {fmt(plan.macros.fat)} g
+                  {plan.goalType !== "maintain" && ` · ${plan.goalType === "lose" ? "thâm hụt" : "dư"} ${fmt(plan.dailyDelta)} kcal/ngày`}
+                </p>
+              </div>
+            </dl>
+          </Card>
+
+          {/* 5. Lịch ăn theo nhịp sinh hoạt */}
+          <Card title="5. Lịch ăn theo nhịp sinh hoạt">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {data?.options.chronotypes.map((c) => (
                 <button
@@ -660,8 +660,8 @@ export default function PlanPage() {
             </div>
           </Card>
 
-          {/* 5. Lộ trình */}
-          <Card title="5. Lộ trình dự kiến">
+          {/* 6. Lộ trình */}
+          <Card title="6. Lộ trình dự kiến">
             {plan.weeksToGoal > 0 ? (
               <>
                 <p className="text-sm text-gray-700 dark:text-gray-300">

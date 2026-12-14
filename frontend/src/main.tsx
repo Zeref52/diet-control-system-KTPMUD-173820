@@ -6,7 +6,11 @@ import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import { BrowserRouter } from "react-router";
 import App from "./App.tsx";
+import { warmUpServer } from "@/services/api";
 import "./index.css";
+
+// Đánh thức máy chủ + CSDL ngay khi mở trang, song song với lúc tải giao diện
+warmUpServer();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -37,6 +37,24 @@ describe('Đăng ký và tài khoản', () => {
     expect((await request(app).post('/api/auth/login').send({})).status).toBe(400);
   });
 
+  test('TC-ACC-3b: ghi nhớ đăng nhập giữ phiên 7 ngày, không ghi nhớ thì 24 giờ', async () => {
+    const jwt = require('jsonwebtoken');
+    const ttl = (token) => { const p = jwt.decode(token); return p.exp - p.iat; };
+    const keep = await request(app).post('/api/auth/login')
+      .send({ email: 'hoten@example.com', password: 'MatKhau123', remember: true });
+    expect(keep.status).toBe(200);
+    expect(ttl(keep.body.token)).toBe(7 * 24 * 3600);
+    const once = await request(app).post('/api/auth/login')
+      .send({ email: 'hoten@example.com', password: 'MatKhau123' });
+    expect(ttl(once.body.token)).toBe(24 * 3600);
+  });
+
+  test('TC-ACC-3c: /api/warmup đánh thức CSDL', async () => {
+    const res = await request(app).get('/api/warmup');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('ready');
+  });
+
   test('TC-ACC-4: đổi mật khẩu, token cũ bị thu hồi, đăng nhập bằng mật khẩu mới', async () => {
     const token = await createUser('doimk@example.com');
     const bad = await request(app).post('/api/auth/change-password').set('Authorization', `Bearer ${token}`)
