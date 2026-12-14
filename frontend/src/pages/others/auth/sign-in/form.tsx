@@ -14,7 +14,8 @@ import { apiRequest } from "@/services/api";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { clearApiCache } from "@/services/api";
 import { signInSchema, type SignInFormData } from "./schema";
 
 interface LoginResponse {
@@ -34,6 +35,11 @@ export default function SignInFormFields() {
   const [submitError, setSubmitError] = useState("");
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // Chỉ cho phép quay lại trang nội bộ của ứng dụng
+  const nextParam = searchParams.get("next") || "";
+  const nextPath = /^\/(?!\/)/.test(nextParam) && !nextParam.startsWith("/signin") ? nextParam : "/";
 
   const {
     register,
@@ -45,7 +51,7 @@ export default function SignInFormFields() {
     defaultValues: {
       email: "",
       password: "",
-      keepLoggedIn: false,
+      keepLoggedIn: true,
     },
     mode: "onTouched",
   });
@@ -59,6 +65,7 @@ export default function SignInFormFields() {
         body: JSON.stringify({
           email: data.email.trim().toLowerCase(),
           password: data.password,
+          remember: Boolean(data.keepLoggedIn),
         }),
       });
 
@@ -78,7 +85,8 @@ export default function SignInFormFields() {
       storage.setItem("token", result.token);
       storage.setItem("user", JSON.stringify(result.user));
 
-      navigate("/", { replace: true });
+      clearApiCache();
+      void navigate(nextPath, { replace: true });
     } catch (error) {
       console.error("Login error:", error);
 

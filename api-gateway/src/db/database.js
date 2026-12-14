@@ -16,8 +16,8 @@ const pool = connectionString
     connectionString,
     ssl: /sslmode=disable/.test(connectionString) ? false : { rejectUnauthorized: false },
     max: Number(process.env.DB_POOL_MAX || 5),
-    idleTimeoutMillis: 10000,
-    connectionTimeoutMillis: 10000
+    idleTimeoutMillis: 60000,
+    connectionTimeoutMillis: 15000
   })
   : new Pool({
     host: process.env.DB_HOST,

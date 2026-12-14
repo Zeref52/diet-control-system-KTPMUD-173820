@@ -153,6 +153,16 @@ app.use('/api', async (req, res, next) => {
   }
 });
 
+// Đánh thức hàm + CSDL (trang web gọi ngay khi mở, trước khi người dùng thao tác)
+app.get('/api/warmup', async (req, res, next) => {
+  try {
+    await require('./db/database').pool.query('SELECT 1');
+    res.set('Cache-Control', 'no-store').json({ status: 'ready' });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ---------------------------------------------------------
 // API Routes
 // ---------------------------------------------------------
