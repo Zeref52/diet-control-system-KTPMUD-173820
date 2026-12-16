@@ -10,6 +10,7 @@ import {
   toDateString,
   type DiaryDay,
   type DiaryMeal,
+  type ComponentInput,
   type Food,
   type Portion,
 } from "@/services/diet";
@@ -39,6 +40,14 @@ function ProgressBar({ value, max }: { value: number; max: number | null | undef
   );
 }
 
+// Nhãn thành phần theo số lượng: "1 quả" x 2 -> "2 quả"; "1 phần (190 g)" x 1,5 -> "1,5 x 1 phần (190 g)"
+function partLabel(unitName: string, qty: number) {
+  const q = String(qty).replace(".", ",");
+  if (qty === 1) return unitName;
+  if (/^1 [^(]*$/.test(unitName)) return `${q} ${unitName.slice(2)}`;
+  return `${q} x ${unitName}`;
+}
+
 // ------------------------------------------------------------------
 // Dòng món ăn: chạm "+" để thêm ngay, chạm tên để chọn khẩu phần
 // ------------------------------------------------------------------
@@ -47,11 +56,13 @@ function FoodRow({
   busy,
   onQuickAdd,
   onAdd,
+  onAddParts,
 }: {
   food: Food;
   busy: boolean;
   onQuickAdd: (food: Food, portion?: Portion) => void;
   onAdd: (food: Food, opts: { portionId?: string; servings?: number; grams?: number }) => void;
+  onAddParts: (food: Food, parts: ComponentInput[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const initial = defaultPortion(food);
@@ -59,6 +70,10 @@ function FoodRow({
   const [servings, setServings] = useState(1);
   const [gramMode, setGramMode] = useState(false);
   const [grams, setGrams] = useState(String(initial?.grams ?? food.servingSize));
+  const parts = food.components ?? [];
+  const [partsMode, setPartsMode] = useState(false);
+  const [qty, setQty] = useState<number[]>(() => parts.map(() => 1));
+  const partsKcal = parts.reduce((sum, c, i) => sum + c.calories * (qty[i] ?? 0), 0);
 
   const portion = food.portions.find((p) => p.portionId === portionId) || initial;
   const previewGrams = gramMode ? Number(grams) || 0 : (portion?.grams || food.servingSize) * servings;
@@ -77,6 +92,7 @@ function FoodRow({
             {initial?.unitName ?? `${food.servingSize} g`} ·{" "}
             {fmt(kcalFor(food, initial?.grams ?? food.servingSize))} kcal
             {food.times ? ` · đã ăn ${food.times} lần` : ""}
+            {parts.length ? ` · ${parts.length} thành phần` : ""}
           </p>
         </button>
         <button
@@ -92,7 +108,47 @@ function FoodRow({
 
       {open && (
         <div className="space-y-3 border-t border-gray-100 p-3 dark:border-gray-800">
-          {!gramMode ? (
+          {partsMode ? (
+            <div className="space-y-2">
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Thành phần của 1 {initial?.unitName.replace(/^1 /, "") ?? "phần"} (ước tính trung bình). Tăng, giảm hoặc bỏ từng thành phần:
+              </p>
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+                {parts.map((c, i) => (
+                  <li key={c.foodId} className="flex items-center gap-2 py-1.5">
+                    <div className={`min-w-0 flex-1 ${qty[i] === 0 ? "opacity-40" : ""}`}>
+                      <p className="truncate text-sm text-gray-800 dark:text-white">{c.name}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {qty[i] === 0 ? "Bỏ" : partLabel(c.unitName, qty[i])} · {fmt(c.calories * qty[i])} kcal
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Giảm ${c.name}`}
+                      onClick={() => setQty((q) => q.map((v, j) => (j === i ? Math.max(0, v - 0.5) : v)))}
+                      className="size-8 rounded-lg border border-gray-200 dark:border-gray-700 dark:text-white"
+                    >
+                      −
+                    </button>
+                    <span className="w-7 text-center text-sm font-semibold dark:text-white">
+                      {String(qty[i]).replace(".", ",")}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Tăng ${c.name}`}
+                      onClick={() => setQty((q) => q.map((v, j) => (j === i ? Math.min(5, v + 0.5) : v)))}
+                      className="size-8 rounded-lg border border-gray-200 dark:border-gray-700 dark:text-white"
+                    >
+                      +
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Muốn thêm thành phần khác (ví dụ thêm trứng, thêm giò), gõ tên thành phần ở ô tìm kiếm rồi thêm riêng.
+              </p>
+            </div>
+          ) : !gramMode ? (
             <>
               <div className="flex flex-wrap gap-2">
                 {food.portions.map((p) => (
@@ -148,13 +204,43 @@ function FoodRow({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => setGramMode((v) => !v)}
-              className="text-sm text-green-700 underline dark:text-green-400"
-            >
-              {gramMode ? "Chọn theo bát / đĩa" : "Nhập theo gram"}
-            </button>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {!partsMode && (
+                <button
+                  type="button"
+                  onClick={() => setGramMode((v) => !v)}
+                  className="text-sm text-green-700 underline dark:text-green-400"
+                >
+                  {gramMode ? "Chọn theo bát / đĩa" : "Nhập theo gram"}
+                </button>
+              )}
+              {parts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPartsMode((v) => !v)}
+                  className="text-sm text-green-700 underline dark:text-green-400"
+                >
+                  {partsMode ? "Thêm nguyên món" : "Chỉnh theo thành phần"}
+                </button>
+              )}
+            </div>
+            {partsMode ? (
+              <button
+                type="button"
+                disabled={busy || partsKcal <= 0}
+                onClick={() =>
+                  onAddParts(
+                    food,
+                    parts
+                      .map((c, i) => ({ foodId: c.foodId, grams: Math.round(c.grams * qty[i] * 10) / 10, label: partLabel(c.unitName, qty[i]) }))
+                      .filter((c) => c.grams > 0),
+                  )
+                }
+                className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
+              >
+                Thêm theo thành phần · {fmt(partsKcal)} kcal
+              </button>
+            ) : (
             <button
               type="button"
               disabled={busy || previewGrams <= 0}
@@ -170,6 +256,7 @@ function FoodRow({
             >
               Thêm · {fmt(kcalFor(food, previewGrams))} kcal
             </button>
+            )}
           </div>
         </div>
       )}
@@ -273,7 +360,22 @@ export default function DiaryPage() {
     }
   }
 
-  async function remove(itemId: string) {
+  async function addParts(food: Food, parts: ComponentInput[]) {
+    if (!meal || !parts.length) return;
+    try {
+      setBusy(true);
+      setError("");
+      const res = await dietApi.addItem({ date, slot: meal.key, foodId: food.foodId, components: parts });
+      setDay(res.day);
+      showToast(`${res.message} vào ${meal.label.toLowerCase()}`);
+    } catch (err) {
+      setError(errorText(err, "Không thêm được món"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+    async function remove(itemId: string) {
     try {
       setBusy(true);
       const res = await dietApi.removeItem(itemId);
@@ -515,7 +617,7 @@ export default function DiaryPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Gõ tên món, ví dụ: pho bo, com tam, banh mi"
+              placeholder="Gõ tên món hoặc thành phần, ví dụ: pho bo, mi tom, trung ga"
               className="w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-800 outline-none focus:border-green-600 focus:ring-2 focus:ring-green-600/20 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
             />
             {searching && <span className="absolute top-3.5 right-4 text-xs text-gray-400">Đang tìm...</span>}
@@ -539,6 +641,7 @@ export default function DiaryPage() {
                 busy={busy}
                 onQuickAdd={(f, p) => add(f, { portionId: p?.portionId })}
                 onAdd={add}
+                onAddParts={addParts}
               />
             ))}
           </ul>
@@ -554,6 +657,7 @@ export default function DiaryPage() {
                     busy={busy}
                     onQuickAdd={(f, p) => add(f, { portionId: p?.portionId })}
                     onAdd={add}
+                    onAddParts={addParts}
                   />
                 ))}
               </ul>

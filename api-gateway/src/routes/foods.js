@@ -8,6 +8,7 @@ const STAPLE_FOODS = [
 ];
 
 const { pool } = require('../db/database');
+const { COMPONENTS_JSON } = require('../db/foodSql');
 
 // GET /api/foods?page=1&limit=150&q=phở
 // Lấy danh sách thực phẩm, hỗ trợ tìm kiếm và phân trang.
@@ -134,7 +135,8 @@ router.get('/search', async (req, res) => {
             'isDefault', p.is_default
           ) ORDER BY p.sort_order)
           FROM food_portions p WHERE p.food_id = f.food_id
-        ), '[]'::json) AS portions
+        ), '[]'::json) AS portions,
+        ${COMPONENTS_JSON}
        FROM foods f
        LEFT JOIN (
          SELECT food_id, COUNT(*) AS uses FROM meal_items GROUP BY food_id

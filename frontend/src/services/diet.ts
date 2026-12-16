@@ -12,6 +12,19 @@ export type Portion = {
   isDefault: boolean;
 };
 
+export type FoodComponent = {
+  foodId: string;
+  name: string;
+  grams: number;
+  unitName: string;
+  calories: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+};
+
+export type ComponentInput = { foodId: string; grams: number; label?: string };
+
 export type Food = {
   foodId: string;
   name: string;
@@ -22,6 +35,7 @@ export type Food = {
   protein: number;
   fat: number;
   portions: Portion[];
+  components?: FoodComponent[];
   lastPortion?: string;
   times?: number;
 };
@@ -185,6 +199,7 @@ export const dietApi = {
     portionId?: string;
     servings?: number;
     grams?: number;
+    components?: ComponentInput[];
   }) =>
     apiRequest<{ message: string; day: DiaryDay }>("/diary/items", {
       method: "POST",

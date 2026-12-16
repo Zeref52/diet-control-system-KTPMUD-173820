@@ -15,6 +15,7 @@ const router = express.Router();
 
 const authMiddleware = require('../middleware/auth.middleware');
 const { pool } = require('../db/database');
+const { COMPONENTS_JSON } = require('../db/foodSql');
 const nutrition = require('../services/nutrition');
 const { createNutritionAlerts } = require('./meals');
 
@@ -231,11 +232,57 @@ router.post('/items', async (req, res, next) => {
     return bad(res, 'Khối lượng phải từ 1 đến 3000 g', 'INVALID_QUANTITY');
   }
 
+  // Thêm theo thành phần: mỗi thành phần thành một dòng trong nhật ký
+  const components = req.body?.components;
+  if (components != null) {
+    if (!Array.isArray(components) || components.length === 0 || components.length > 12) {
+      return bad(res, 'Danh sách thành phần phải có từ 1 đến 12 mục', 'INVALID_COMPONENTS');
+    }
+    for (const c of components) {
+      const g = Number(c?.grams);
+      if (!UUID.test(String(c?.foodId || ''))) return bad(res, 'Mã thành phần không hợp lệ', 'INVALID_FOOD_ID');
+      if (!Number.isFinite(g) || g <= 0 || g > 3000) return bad(res, 'Khối lượng thành phần phải từ 1 đến 3000 g', 'INVALID_QUANTITY');
+    }
+  }
+
   const client = await pool.connect();
   try {
     const { slots } = await loadSchedule(client, req.user.userId);
     const slot = slots.find((s) => s.key === slotKey);
     if (!slot) return bad(res, 'Bữa ăn không có trong lịch ăn của bạn', 'INVALID_SLOT');
+
+    if (components != null) {
+      const dish = await client.query('SELECT name FROM foods WHERE food_id = $1', [foodId]);
+      if (!dish.rows.length) {
+        return res.status(404).json({ error: { message: 'Không tìm thấy món ăn', code: 'FOOD_NOT_FOUND' } });
+      }
+      const ids = components.map((c) => c.foodId);
+      const found = await client.query('SELECT food_id, name FROM foods WHERE food_id = ANY($1::uuid[])', [ids]);
+      const names = new Map(found.rows.map((r) => [r.food_id, r.name]));
+      if (ids.some((id) => !names.has(id))) {
+        return res.status(404).json({ error: { message: 'Không tìm thấy thành phần', code: 'FOOD_NOT_FOUND' } });
+      }
+      const dishName = dish.rows[0].name;
+      await client.query('BEGIN');
+      const mealId = await findOrCreateMeal(client, req.user.userId, date, slot);
+      for (const c of components) {
+        const g = round(Number(c.grams), 1);
+        const unit = typeof c.label === 'string' && c.label.trim() ? c.label.trim().slice(0, 40) : `${round(g)} g`;
+        await client.query(
+          `INSERT INTO meal_items (meal_id, food_id, quantity, unit, portion_label)
+           VALUES ($1, $2, $3, 'g', $4)`,
+          [mealId, c.foodId, g, `${unit} · ${dishName}`.slice(0, 60)]
+        );
+      }
+      await recalcMeal(client, mealId);
+      await createNutritionAlerts(client, req.user.userId, date);
+      await client.query('COMMIT');
+      const day = await buildDay(pool, req.user.userId, date, time);
+      return res.status(201).json({
+        message: `Đã thêm ${dishName} theo ${components.length} thành phần`,
+        day
+      });
+    }
 
     const foodResult = await client.query(
       `SELECT food_id, name, serving_size::float8 AS serving_size FROM foods WHERE food_id = $1`,
@@ -404,7 +451,8 @@ router.get('/recent', async (req, res, next) => {
                   'grams', p.grams::float8, 'isDefault', p.is_default
                 ) ORDER BY p.sort_order)
                 FROM food_portions p WHERE p.food_id = f.food_id
-              ), '[]'::json) AS portions
+              ), '[]'::json) AS portions,
+              ${COMPONENTS_JSON}
        FROM used u JOIN foods f ON f.food_id = u.food_id
        ORDER BY COALESCE(u.in_slot, FALSE) DESC, u.last_used DESC
        LIMIT $2`,
@@ -428,7 +476,8 @@ router.get('/recent', async (req, res, next) => {
                     'grams', p.grams::float8, 'isDefault', p.is_default
                   ) ORDER BY p.sort_order)
                   FROM food_portions p WHERE p.food_id = f.food_id
-                ), '[]'::json) AS portions
+                ), '[]'::json) AS portions,
+                ${COMPONENTS_JSON}
          FROM foods f
          WHERE f.name = ANY($1::text[])
          ORDER BY array_position($1::text[], f.name::text)`,
