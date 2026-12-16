@@ -4,7 +4,9 @@
  * Tự khởi tạo CSDL khi server khởi động (dùng cho Neon / Vercel):
  * 1. Chạy database/schema.sql (mọi lệnh đều IF NOT EXISTS nên chạy lại không sao).
  * 2. Nạp database/seed.sql nếu bảng foods đang trống.
- * 3. Sinh khẩu phần (food_portions) cho món chưa có.
+ * 3. Thêm thành phần món (mì gói, trứng, bánh phở...) và món ghép còn thiếu.
+ * 4. Sinh khẩu phần (food_portions) cho món chưa có.
+ * 5. Gắn thành phần cho các món (food_components).
  *
  * Chạy tay: npm run db:setup
  */
@@ -14,6 +16,7 @@ const crypto = require('crypto');
 const path = require('path');
 const { pool } = require('./database');
 const { seedPortions } = require('./portions');
+const { seedIngredients, seedComponents } = require('./ingredients');
 
 const DB_DIR = path.join(__dirname, '../../../database');
 
@@ -28,7 +31,7 @@ function readSql(file) {
 function schemaHash() {
   return crypto.createHash('sha1')
     .update(readSql('schema.sql'))
-    .update('portions-v1')
+    .update('portions-v1+ingredients-v1')
     .digest('hex');
 }
 
@@ -64,8 +67,14 @@ async function migrate({ log = console.log, force = false } = {}) {
       log('[DB] Đã nạp dữ liệu món ăn mẫu');
     }
 
+    const ingredients = await seedIngredients(client);
+    if (ingredients > 0) log(`[DB] Đã thêm ${ingredients} thành phần / món ghép`);
+
     const added = await seedPortions(client);
     if (added > 0) log(`[DB] Đã tạo khẩu phần cho ${added} món`);
+
+    const composed = await seedComponents(client);
+    if (composed > 0) log(`[DB] Đã gắn thành phần cho ${composed} món`);
 
     await client.query(
       `CREATE TABLE IF NOT EXISTS app_meta (key VARCHAR(50) PRIMARY KEY, value TEXT NOT NULL)`

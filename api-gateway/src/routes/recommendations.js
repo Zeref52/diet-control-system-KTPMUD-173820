@@ -163,6 +163,7 @@ router.get('/meals', async (req, res) => {
       FROM foods
       WHERE is_verified = TRUE
         AND serving_size > 0
+        AND COALESCE(category, '') <> 'Thành phần'
       ORDER BY name ASC`
     );
 

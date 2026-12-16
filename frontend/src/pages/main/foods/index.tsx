@@ -1,7 +1,9 @@
 
 import { useEffect, useState, type FormEvent } from "react";
-import { apiRequest } from "@/services/api";
+import { apiRequest, clearApiCache } from "@/services/api";
 import { PageMeta } from "@/components/shared/page-meta";
+import { dietApi, errorText } from "@/services/diet";
+import { AddFoodForm } from "./add-food-form";
 
 type Food = {
   foodId: string;
@@ -17,6 +19,7 @@ type Food = {
   sugar?: number | string;
   sodium?: number | string;
   isVerified: boolean;
+  isMine?: boolean;
 };
 
 type FoodsResponse = {
@@ -50,6 +53,23 @@ export default function FoodsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const params0 = new URLSearchParams(window.location.search);
+  const [showForm, setShowForm] = useState(params0.get("add") === "1");
+  const [newName] = useState(params0.get("name") ?? "");
+  const [mineOnly, setMineOnly] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [reload, setReload] = useState(0);
+
+  async function removeFood(food: Food) {
+    if (!window.confirm(`Xóa món "${food.name}"?`)) return;
+    try {
+      const res = await dietApi.deleteFood(food.foodId);
+      setNotice(res.message);
+      setReload((n) => n + 1);
+    } catch (err) {
+      setNotice(errorText(err, "Không xóa được món"));
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +84,7 @@ export default function FoodsPage() {
           limit: String(PAGE_SIZE),
           q: keyword,
         });
+        if (mineOnly) params.set("mine", "1");
 
         const result = await apiRequest<FoodsResponse>(
           `/foods?${params.toString()}`,
@@ -94,7 +115,7 @@ export default function FoodsPage() {
     return () => {
       cancelled = true;
     };
-  }, [page, keyword]);
+  }, [page, keyword, mineOnly, reload]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,15 +125,43 @@ export default function FoodsPage() {
 
   return (
     <div className="space-y-6">
-      <PageMeta title="Danh sách thực phẩm | DietCare" description="Tra cứu dinh dưỡng 150 món ăn Việt" />
+      <PageMeta title="Danh sách thực phẩm | DietCare" description="Tra cứu dinh dưỡng món ăn Việt, tự thêm món" />
       <div>
         <h1 className="text-2xl font-semibold text-gray-800 dark:text-white">
           Danh sách thực phẩm
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Tra cứu thành phần và giá trị dinh dưỡng của thực phẩm.
+          Tra cứu giá trị dinh dưỡng của món ăn và thành phần. Không có món bạn cần? Tự thêm món của bạn.
         </p>
       </div>
+
+      {notice && (
+        <div className="rounded-lg bg-green-50 p-3 text-sm text-green-800 dark:bg-green-500/10 dark:text-green-300">{notice}</div>
+      )}
+
+      {showForm ? (
+        <AddFoodForm
+          initialName={newName}
+          onCancel={() => setShowForm(false)}
+          onDone={(food, message) => {
+            clearApiCache();
+            setShowForm(false);
+            setNotice(`${message}. Bạn có thể ghi món này ở Nhật ký ăn.`);
+            setSearch(food.name);
+            setKeyword(food.name);
+            setPage(1);
+            setReload((n) => n + 1);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700"
+        >
+          + Thêm món của bạn
+        </button>
+      )}
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03]">
         <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -123,6 +172,17 @@ export default function FoodsPage() {
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               Tổng số: {total} thực phẩm
             </p>
+            <label className="mt-2 flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+              <input
+                type="checkbox"
+                checked={mineOnly}
+                onChange={(e) => {
+                  setMineOnly(e.target.checked);
+                  setPage(1);
+                }}
+              />
+              Chỉ món tôi tự thêm
+            </label>
           </div>
 
           <form
@@ -188,6 +248,15 @@ export default function FoodsPage() {
                       </td>
                       <td className="px-4 py-4 font-medium text-gray-800 dark:text-white">
                         {food.name}
+                        {food.isMine && (
+                          <button
+                            type="button"
+                            onClick={() => removeFood(food)}
+                            className="ms-2 text-xs font-normal text-red-600 underline dark:text-red-400"
+                          >
+                            Xóa
+                          </button>
+                        )}
                       </td>
                       <td className="px-4 py-4">
                         {food.category || "Chưa phân loại"}
@@ -209,7 +278,11 @@ export default function FoodsPage() {
                         {formatNumber(food.fat)} g
                       </td>
                       <td className="px-4 py-4 text-center">
-                        {food.isVerified ? (
+                        {food.isMine ? (
+                          <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                            Tự thêm
+                          </span>
+                        ) : food.isVerified ? (
                           <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 dark:bg-green-500/10 dark:text-green-400">
                             Đã xác minh
                           </span>

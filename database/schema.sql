@@ -313,3 +313,18 @@ CREATE TABLE IF NOT EXISTS food_portions (
 );
 
 CREATE INDEX IF NOT EXISTS idx_food_portions_food ON food_portions(food_id);
+
+-- ---------------------------------------------------------
+-- Thành phần của món (ví dụ Phở bò = bánh phở + thịt bò + nước dùng + rau)
+-- Số gram tính cho 1 khẩu phần mặc định của món, lấy theo mức trung bình
+-- ---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS food_components (
+    dish_id UUID NOT NULL REFERENCES foods(food_id) ON DELETE CASCADE,
+    component_id UUID NOT NULL REFERENCES foods(food_id) ON DELETE CASCADE,
+    grams DECIMAL(8,2) NOT NULL CHECK (grams > 0),
+    unit_name VARCHAR(50) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (dish_id, component_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_food_components_dish ON food_components(dish_id);

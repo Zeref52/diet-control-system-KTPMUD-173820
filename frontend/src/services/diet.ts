@@ -12,6 +12,19 @@ export type Portion = {
   isDefault: boolean;
 };
 
+export type FoodComponent = {
+  foodId: string;
+  name: string;
+  grams: number;
+  unitName: string;
+  calories: number;
+  carbs: number;
+  protein: number;
+  fat: number;
+};
+
+export type ComponentInput = { foodId: string; grams: number; label?: string };
+
 export type Food = {
   foodId: string;
   name: string;
@@ -22,6 +35,8 @@ export type Food = {
   protein: number;
   fat: number;
   portions: Portion[];
+  components?: FoodComponent[];
+  isMine?: boolean;
   lastPortion?: string;
   times?: number;
 };
@@ -185,6 +200,7 @@ export const dietApi = {
     portionId?: string;
     servings?: number;
     grams?: number;
+    components?: ComponentInput[];
   }) =>
     apiRequest<{ message: string; day: DiaryDay }>("/diary/items", {
       method: "POST",
@@ -206,6 +222,22 @@ export const dietApi = {
     apiRequest<{ results: Food[]; suggested: Food[] }>(
       `/diary/recent?slot=${encodeURIComponent(slot)}&limit=12`,
     ),
+
+  createFood: (body: {
+    name: string;
+    category?: string;
+    portionName?: string;
+    servingSize?: number;
+    calories?: number;
+    carbs?: number;
+    protein?: number;
+    fat?: number;
+    components?: ComponentInput[];
+  }) =>
+    apiRequest<{ message: string; food: Food }>("/foods", { method: "POST", body: JSON.stringify(body) }),
+
+  deleteFood: (foodId: string) =>
+    apiRequest<{ message: string }>(`/foods/${foodId}`, { method: "DELETE" }),
 
   search: (q: string) =>
     apiRequest<{ results: Food[] }>(
