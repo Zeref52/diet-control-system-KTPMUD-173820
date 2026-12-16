@@ -319,8 +319,8 @@ router.post('/:mealId/items', async (req, res) => {
          fat,
          fiber
        FROM foods
-       WHERE food_id = $1`,
-      [foodId]
+       WHERE food_id = $1 AND (created_by IS NULL OR created_by = $2)`,
+      [foodId, req.user.userId]
     );
 
     if (foodResult.rows.length === 0) {

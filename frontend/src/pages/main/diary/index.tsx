@@ -630,7 +630,13 @@ export default function DiaryPage() {
           )}
 
           {query.trim() && !searching && results.length === 0 && (
-            <p className="text-sm text-gray-500">Không tìm thấy món phù hợp. Thử gõ ngắn hơn, ví dụ "pho".</p>
+            <p className="text-sm text-gray-500">
+              Không tìm thấy món phù hợp. Thử gõ ngắn hơn, ví dụ "pho", hoặc{" "}
+              <Link to={`/foods?add=1&name=${encodeURIComponent(query.trim())}`} className="font-semibold text-green-700 underline dark:text-green-400">
+                tự thêm món "{query.trim()}"
+              </Link>
+              .
+            </p>
           )}
 
           <ul className="space-y-2">

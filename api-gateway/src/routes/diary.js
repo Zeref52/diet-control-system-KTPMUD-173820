@@ -252,12 +252,12 @@ router.post('/items', async (req, res, next) => {
     if (!slot) return bad(res, 'Bữa ăn không có trong lịch ăn của bạn', 'INVALID_SLOT');
 
     if (components != null) {
-      const dish = await client.query('SELECT name FROM foods WHERE food_id = $1', [foodId]);
+      const dish = await client.query('SELECT name FROM foods WHERE food_id = $1 AND (created_by IS NULL OR created_by = $2)', [foodId, req.user.userId]);
       if (!dish.rows.length) {
         return res.status(404).json({ error: { message: 'Không tìm thấy món ăn', code: 'FOOD_NOT_FOUND' } });
       }
       const ids = components.map((c) => c.foodId);
-      const found = await client.query('SELECT food_id, name FROM foods WHERE food_id = ANY($1::uuid[])', [ids]);
+      const found = await client.query('SELECT food_id, name FROM foods WHERE food_id = ANY($1::uuid[]) AND (created_by IS NULL OR created_by = $2)', [ids, req.user.userId]);
       const names = new Map(found.rows.map((r) => [r.food_id, r.name]));
       if (ids.some((id) => !names.has(id))) {
         return res.status(404).json({ error: { message: 'Không tìm thấy thành phần', code: 'FOOD_NOT_FOUND' } });
@@ -285,8 +285,9 @@ router.post('/items', async (req, res, next) => {
     }
 
     const foodResult = await client.query(
-      `SELECT food_id, name, serving_size::float8 AS serving_size FROM foods WHERE food_id = $1`,
-      [foodId]
+      `SELECT food_id, name, serving_size::float8 AS serving_size FROM foods
+       WHERE food_id = $1 AND (created_by IS NULL OR created_by = $2)`,
+      [foodId, req.user.userId]
     );
     if (!foodResult.rows.length) {
       return res.status(404).json({ error: { message: 'Không tìm thấy món ăn', code: 'FOOD_NOT_FOUND' } });
