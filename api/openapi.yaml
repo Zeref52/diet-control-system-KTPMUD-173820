@@ -106,6 +106,87 @@ paths:
           description: Trả về JWT token
         '401':
           description: Sai email hoặc mật khẩu
+  
+  /foods:
+    post:
+      summary: Tạo món ăn tùy chỉnh
+      description: Người dùng đăng nhập có thể tự nhập thông tin dinh dưỡng hoặc ghép món từ các thành phần có sẵn.
+      tags: [Food]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 100
+                  example: Cơm gà tự làm
+                category:
+                  type: string
+                  example: Cơm
+                portionName:
+                  type: string
+                  example: bát
+                servingSize:
+                  type: number
+                  example: 300
+                calories:
+                  type: number
+                  example: 450
+                carbs:
+                  type: number
+                  example: 55
+                protein:
+                  type: number
+                  example: 25
+                fat:
+                  type: number
+                  example: 12
+                fiber:
+                  type: number
+                  example: 3
+                sugar:
+                  type: number
+                  example: 2
+                sodium:
+                  type: number
+                  example: 500
+                components:
+                  type: array
+                  description: Danh sách thành phần dùng để tự động tính dinh dưỡng. Nếu sử dụng components thì không cần nhập các trường dinh dưỡng thủ công.
+                  minItems: 1
+                  maxItems: 12
+                  items:
+                    type: object
+                    required:
+                      - foodId
+                      - grams
+                    properties:
+                      foodId:
+                        type: string
+                        format: uuid
+                      grams:
+                        type: number
+                        exclusiveMinimum: 0
+                        maximum: 3000
+                      label:
+                        type: string
+      responses:
+        '201':
+          description: Tạo món ăn thành công
+        '400':
+          description: Dữ liệu không hợp lệ
+        '401':
+          description: Chưa đăng nhập
+        '404':
+          description: Không tìm thấy thành phần
+        '409':
+          description: Món ăn đã tồn tại
 
   /foods/search:
     get:
@@ -147,7 +228,38 @@ paths:
                 $ref: '#/components/schemas/Food'
         '404':
           description: Không tìm thấy món ăn
-
+    
+    delete:
+      summary: Xóa món ăn tùy chỉnh
+      description: Chỉ người tạo mới được xóa món của mình. Không thể xóa món đã được sử dụng trong nhật ký hoặc làm thành phần của món khác.
+      tags: [Food]
+      parameters:
+        - name: foodId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Xóa món ăn thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Đã xóa món "Cơm gà tự làm"
+        '400':
+          description: Mã món ăn không hợp lệ
+        '401':
+          description: Chưa đăng nhập
+        '404':
+          description: Không tìm thấy món ăn do người dùng tạo
+        '409':
+          description: Món ăn đang được sử dụng, không thể xóa
+ 
   /goals:
     get:
       summary: Lấy mục tiêu dinh dưỡng
@@ -238,25 +350,22 @@ paths:
                 unit:
                   type: string
                   default: g
+      
       responses:
         '200':
-          description: Thêm thành công
-            content:
-               application/json:
-                schema:
-                 type: object
-                 properties:
+          description: Thêm món vào bữa ăn thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
                   message:
-                   type: string
-                  token:
-                   type: string
-                  userId:
-                   type: object
-                  email:
-                   type: string
-                   format: email 
+                    type: string
+                    example: Thêm món thành công
+                  item:
+                    type: object
         '404':
-          description: Không tìm thấy bữa ăn hoặc món
+          description: Không tìm thấy bữa ăn hoặc món ăn
 
   /reports/generate:
     post:
