@@ -1,4 +1,4 @@
-# diet-control-system-KTPMUD-173820
+# Diet Control System – KTPMUD-173820
 
 **Hệ thống kiểm soát chế độ ăn cho người quan tâm tới sức khỏe** – Đồ án KTPMUD.
 
@@ -6,34 +6,36 @@
 
 ## 1. Giới thiệu
 
-Web App tiếng Việt giúp người quan tâm tới sức khỏe kiểm soát chế độ ăn:
+Diet Control System là ứng dụng Web tiếng Việt hỗ trợ người dùng theo dõi và quản lý chế độ ăn uống, bao gồm:
 
-- **Kế hoạch & BMI**: nhập tuổi, giới tính, chiều cao, cân nặng → tính BMI theo chuẩn châu Á, BMR/TDEE, gợi ý mục tiêu (giảm/giữ/tăng cân), calo mỗi ngày và lộ trình theo tuần.
-- **Lịch ăn theo nhịp sinh hoạt**: thiên về sáng, giờ hành chính, thiên về đêm, làm ca đêm, hoặc tự chỉnh giờ và số bữa (2–6 bữa). Calo được chia theo từng bữa.
-- **Nhật ký ăn theo khung giờ**: tự chọn bữa theo giờ hiện tại, tìm món khi đang gõ (không dấu), chọn khẩu phần quen thuộc (bát, đĩa, ổ, suất) thay vì cân gram, món gần đây, lặp lại bữa hôm qua.
-- Cảnh báo vượt chỉ tiêu, gợi ý "Hôm nay ăn gì?", lịch theo dõi, báo cáo PDF.
+- **Kế hoạch dinh dưỡng và BMI:** Tính BMI theo chuẩn châu Á, BMR, TDEE và hỗ trợ thiết lập mục tiêu dinh dưỡng.
+- **Lịch ăn:** Thiết lập lịch ăn theo nhịp sinh hoạt và số bữa trong ngày.
+- **Nhật ký ăn uống:** Ghi nhận bữa ăn, tìm kiếm thực phẩm không dấu, lựa chọn khẩu phần và theo dõi lịch sử ăn uống.
+- **Cảnh báo dinh dưỡng:** Theo dõi tình trạng vượt chỉ tiêu dinh dưỡng.
+- **Báo cáo:** Tổng hợp dữ liệu và xuất báo cáo PDF.
 
-Bản chạy online: frontend + API trên Vercel, CSDL PostgreSQL trên Neon.
+Ứng dụng triển khai frontend và API trên Vercel, sử dụng PostgreSQL trên Neon cho môi trường online.
 
 ## 2. Công nghệ sử dụng
 
-- **Frontend:** React 19, Vite, Tailwind CSS, TypeScript
-- **Backend:** Node.js, Express.js
-- **Database:** PostgreSQL
-- **Authentication:** JSON Web Token (JWT)
-- **Password Hashing:** bcryptjs
-- **PDF:** PDFKit
-- **Testing:** Jest, Supertest
-- **Container:** Docker, Docker Compose
-- **Deploy:** Vercel (frontend + Serverless API), Neon (PostgreSQL)
+| Thành phần | Công nghệ |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS, TypeScript |
+| Backend | Node.js, Express.js |
+| Database | PostgreSQL |
+| Authentication | JSON Web Token (JWT) |
+| Password Hashing | bcryptjs |
+| PDF | PDFKit |
+| Testing | Jest, Supertest |
+| Container | Docker, Docker Compose |
+| Deployment | Vercel, Neon PostgreSQL |
 
 ## 3. Cấu trúc dự án
 
 ```text
 diet-control-system-KTPMUD-173820/
-├── api/index.js          # điểm vào Serverless Function cho Vercel
-├── vercel.json           # cấu hình deploy
-├── frontend/             # React + Vite
+├── api/
+│   └── index.js
 ├── api-gateway/
 │   ├── src/
 │   │   ├── routes/
@@ -44,12 +46,14 @@ diet-control-system-KTPMUD-173820/
 │   ├── fonts/
 │   ├── package.json
 │   └── .env.example
+├── frontend/
 ├── database/
 │   ├── schema.sql
 │   └── seed.sql
 ├── docs/
 ├── wireframes/
 ├── docker-compose.yml
+├── vercel.json
 ├── .env.example
 ├── LICENSE
 ├── README.md
@@ -58,13 +62,13 @@ diet-control-system-KTPMUD-173820/
 
 ## 4. Yêu cầu môi trường
 
-Cài đặt các công cụ:
+Cần cài đặt:
 
+- Git
 - Node.js và npm
 - Docker Desktop hoặc Docker Engine
-- Git
 
-## 5. Cài đặt dự án
+## 5. Cài đặt và chạy dự án local
 
 ### Bước 1: Clone repository
 
@@ -73,9 +77,9 @@ git clone https://github.com/Zeref52/diet-control-system-KTPMUD-173820.git
 cd diet-control-system-KTPMUD-173820
 ```
 
-### Bước 2: Cấu hình PostgreSQL cho Docker
+### Bước 2: Cấu hình PostgreSQL
 
-Tạo file `.env` tại thư mục gốc, dựa trên `.env.example`.
+Tạo file `.env` tại thư mục gốc dự án bằng cách sao chép `.env.example`.
 
 Ví dụ:
 
@@ -85,17 +89,17 @@ POSTGRES_PASSWORD=your_password
 POSTGRES_DB=diet_control
 ```
 
-Thay `your_password` bằng mật khẩu do bạn tự thiết lập.
+Thay `your_password` bằng mật khẩu PostgreSQL do bạn tự thiết lập.
 
 ### Bước 3: Khởi chạy PostgreSQL
 
-Tại thư mục gốc dự án:
+Tại thư mục gốc:
 
 ```bash
 docker compose up -d
 ```
 
-Kiểm tra container:
+Kiểm tra trạng thái container:
 
 ```bash
 docker compose ps
@@ -103,21 +107,21 @@ docker compose ps
 
 ### Bước 4: Khởi tạo cơ sở dữ liệu
 
-Sau khi PostgreSQL khởi chạy, thực hiện nạp schema và dữ liệu mẫu:
+Nạp cấu trúc bảng:
 
 ```bash
 docker exec -i diet-control-postgres psql -U postgres -d diet_control < database/schema.sql
 ```
 
+Nạp dữ liệu mẫu:
+
 ```bash
 docker exec -i diet-control-postgres psql -U postgres -d diet_control < database/seed.sql
 ```
 
-Nếu thay đổi `POSTGRES_USER` hoặc `POSTGRES_DB`, hãy điều chỉnh thông tin trong hai lệnh trên tương ứng.
+Nếu thay đổi `POSTGRES_USER` hoặc `POSTGRES_DB`, hãy điều chỉnh thông tin tương ứng trong các lệnh trên.
 
 ### Bước 5: Cài đặt Backend
-
-Chuyển vào thư mục `api-gateway`:
 
 ```bash
 cd api-gateway
@@ -126,22 +130,40 @@ npm install
 
 ### Bước 6: Cấu hình Backend
 
-Tạo file `.env` trong thư mục `api-gateway`, dựa trên `api-gateway/.env.example`.
+Tạo file `.env` trong thư mục `api-gateway` dựa trên `api-gateway/.env.example`.
 
-Cấu hình các biến môi trường phù hợp với PostgreSQL đã khởi chạy:
+Ví dụ:
 
-- `PORT`: Cổng chạy Backend.
-- `CORS_ORIGIN`: Địa chỉ Frontend được phép truy cập API.
-- `DB_HOST`: Địa chỉ PostgreSQL.
-- `DB_PORT`: Cổng PostgreSQL.
-- `DB_USER`: Tên người dùng PostgreSQL.
-- `DB_PASSWORD`: Mật khẩu PostgreSQL.
-- `DB_NAME`: Tên cơ sở dữ liệu.
-- `JWT_SECRET`: Khóa bí mật dùng để ký JWT.
+```dotenv
+PORT=3000
+ALLOWED_ORIGINS=http://localhost:5173
 
-Lưu ý: `DB_PASSWORD` phải khớp với mật khẩu PostgreSQL đã cấu hình ở thư mục gốc.
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=your_password
+DB_NAME=diet_control
 
-Không commit các file `.env` lên GitHub.
+JWT_SECRET=replace_with_a_long_random_secret
+```
+
+Giải thích các biến môi trường:
+
+| Biến | Ý nghĩa |
+|---|---|
+| `PORT` | Cổng chạy Backend |
+| `ALLOWED_ORIGINS` | Danh sách địa chỉ frontend được phép truy cập API, phân cách bằng dấu phẩy |
+| `DB_HOST` | Địa chỉ PostgreSQL |
+| `DB_PORT` | Cổng PostgreSQL |
+| `DB_USER` | Tài khoản PostgreSQL |
+| `DB_PASSWORD` | Mật khẩu PostgreSQL |
+| `DB_NAME` | Tên cơ sở dữ liệu |
+| `JWT_SECRET` | Khóa bí mật dùng để ký JWT |
+
+**Lưu ý:**
+- `DB_PASSWORD` phải khớp với `POSTGRES_PASSWORD` ở file `.env` thư mục gốc.
+- Hãy thay giá trị mẫu của `JWT_SECRET` bằng một chuỗi bí mật riêng khi chạy thực tế.
+- Không commit file `.env` lên GitHub.
 
 ### Bước 7: Khởi chạy Backend
 
@@ -157,31 +179,45 @@ Backend mặc định chạy tại:
 http://localhost:3000
 ```
 
-### Bước 8: Kiểm tra API
+### Bước 8: Kiểm tra Backend
 
-Truy cập:
+Mở trình duyệt và truy cập:
 
 ```text
 http://localhost:3000/health
 ```
 
-API hoạt động bình thường khi trả về trạng thái `ok`.
+Hoặc:
+
+```text
+http://localhost:3000/api/health-check
+```
+
+Nếu hoạt động bình thường, API trả về JSON có trường:
+
+```json
+{
+  "status": "ok"
+}
+```
 
 ## 6. Các nhóm API
 
 | Nhóm API | Chức năng |
 |---|---|
-| `/api/auth` | Đăng ký, đăng nhập, xác thực |
-| `/api/foods` | Tra cứu thực phẩm |
+| `/api/auth` | Đăng ký, đăng nhập, xác thực tài khoản |
+| `/api/foods` | Tra cứu và quản lý thực phẩm |
 | `/api/meals` | Quản lý bữa ăn |
+| `/api/diary` | Nhật ký ăn uống |
 | `/api/goals` | Quản lý mục tiêu dinh dưỡng |
+| `/api/health` | BMI, kế hoạch cá nhân, lịch ăn và cân nặng |
+| `/api/plans` | Quản lý kế hoạch |
+| `/api/recommendations` | Gợi ý dinh dưỡng |
 | `/api/reports` | Báo cáo dinh dưỡng |
 | `/api/alerts` | Quản lý cảnh báo |
 | `/api/profile` | Quản lý hồ sơ người dùng |
-| `/api/health` | BMI, kế hoạch cá nhân, lịch ăn, cân nặng |
-| `/api/diary` | Nhật ký ăn theo khung giờ, khẩu phần, lặp lại bữa |
 
-Các API yêu cầu xác thực sử dụng JWT Bearer Token.
+Các API yêu cầu đăng nhập sử dụng JWT Bearer Token.
 
 ## 7. Kiểm thử
 
@@ -191,7 +227,7 @@ Tại thư mục `api-gateway`, chạy:
 npm test
 ```
 
-Lệnh này thực hiện kiểm thử và tạo báo cáo Coverage.
+Lệnh này chạy Jest và tạo báo cáo Coverage.
 
 Để xem báo cáo Coverage dạng HTML, mở:
 
@@ -199,15 +235,15 @@ Lệnh này thực hiện kiểm thử và tạo báo cáo Coverage.
 coverage/lcov-report/index.html
 ```
 
-Lưu ý:
+**Lưu ý:**
 
-- Cần khởi chạy và cấu hình cơ sở dữ liệu phù hợp trước khi chạy integration tests.
-- Sử dụng dữ liệu kiểm thử phù hợp với cấu hình trong test.
+- Cần cấu hình PostgreSQL phù hợp trước khi chạy các integration tests.
+- Sử dụng dữ liệu kiểm thử theo cấu hình trong test.
 - Không sử dụng dữ liệu quan trọng của môi trường thực tế để chạy kiểm thử.
 
-## 8. Chạy frontend và deploy online
+## 8. Chạy Frontend
 
-Chạy thử trên máy (backend đang chạy ở cổng 3000):
+Mở terminal mới tại thư mục gốc dự án:
 
 ```bash
 cd frontend
@@ -215,22 +251,38 @@ npm install
 npm run dev
 ```
 
-Deploy lên Vercel (một lần):
+Frontend mặc định được Vite cung cấp tại:
 
-1. Vào vercel.com, đăng nhập bằng GitHub, chọn **Add New → Project**, import repo này, để nguyên Root Directory là thư mục gốc.
-2. Ở tab **Storage**, thêm **Neon (Postgres)**, chọn vùng Singapore. Vercel tự thêm biến `DATABASE_URL`.
-3. Ở **Settings → Environment Variables**, thêm `JWT_SECRET` (chuỗi ngẫu nhiên dài).
-4. Bấm **Deploy**. Lần truy cập đầu tiên, API tự tạo bảng và nạp 150 món ăn.
+```text
+http://localhost:5173
+```
 
-Kiểm tra: mở `https://<tên-dự-án>.vercel.app/health`.
+Đảm bảo Backend đang chạy tại cổng `3000` và `ALLOWED_ORIGINS` đã bao gồm địa chỉ frontend.
 
-## 9. Tài liệu dự án
+## 9. Triển khai online
 
-- `TEST_REPORT.md`: Báo cáo kiểm thử.
-- `docs/`: Tài liệu phân tích và thiết kế hệ thống.
-- `database/`: Schema và dữ liệu cơ sở dữ liệu.
+Dự án sử dụng Vercel để triển khai frontend và Serverless API, PostgreSQL được lưu trữ trên Neon.
+
+Các bước triển khai tổng quát:
+
+1. Đăng nhập Vercel bằng tài khoản GitHub.
+2. Import repository `Zeref52/diet-control-system-KTPMUD-173820`.
+3. Giữ Root Directory tại thư mục gốc dự án để sử dụng cấu hình trong `vercel.json`.
+4. Cấu hình các biến môi trường cần thiết trên Vercel, bao gồm thông tin kết nối PostgreSQL và `JWT_SECRET`.
+5. Kết nối PostgreSQL trên Neon và cung cấp thông tin kết nối theo cấu hình ứng dụng.
+6. Tiến hành Deploy và kiểm tra các endpoint sau khi triển khai.
+
+Ứng dụng có cơ chế khởi tạo schema và dữ liệu mẫu thông qua module database migration khi API khởi động.
+
+**Bản triển khai:** https://dietcare-n05.vercel.app
+
+## 10. Tài liệu dự án
+
+- `TEST_REPORT.md`: Báo cáo kiểm thử và Coverage.
+- `docs/`: Tài liệu phân tích, thiết kế hệ thống.
+- `database/`: Schema và dữ liệu mẫu PostgreSQL.
 - `wireframes/`: Thiết kế giao diện.
 
-## 10. License
+## 11. License
 
 Xem file `LICENSE` trong repository.
