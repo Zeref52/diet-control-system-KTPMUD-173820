@@ -1,66 +1,38 @@
 openapi: 3.0.3
 info:
-  title: Diet Control System API
-  description: API cho hệ thống kiểm soát chế độ ăn
-  version: 1.0.0
+  title: DietCare API - Hệ thống kiểm soát chế độ ăn
+  description: |
+    REST API của DietCare (nhóm 05, lớp 173820). Mọi đường dẫn bắt đầu bằng `/api`.
+    Trừ đăng ký, đăng nhập, `/health` và tra cứu món ăn, các API đều cần header
+    `Authorization: Bearer <token>` (JWT, hạn 24 giờ, chọn "Ghi nhớ" thì 7 ngày).
+    Lỗi trả về dạng `{"error": {"message": "...", "code": "..."}}`.
+  version: 1.1.0
 servers:
-  - url: https://api.dietcontrol.vn/api
-    description: Production server
-  - url: http://localhost:3000/
-    description: Development server
+  - url: https://dietcare-n05.vercel.app/api
+    description: Bản chạy online (Vercel + Neon)
+  - url: http://localhost:3000/api
+    description: Chạy trên máy (npm start trong api-gateway)
+security:
+  - BearerAuth: []
+tags:
+  - name: Auth
+  - name: Food
+  - name: Diary
+  - name: Meal
+  - name: Health
+  - name: Profile
+  - name: Goal
+  - name: Plan
+  - name: Recommendation
+  - name: Report
+  - name: Alert
 
 paths:
-  /alerts:
-    get:
-      summary: Lấy danh sách cảnh báo
-      tags: [Alert]
-      responses:
-        '200':
-          description: Danh sách cảnh báo
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  alerts:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Alert'
-                  unreadCount:
-                    type: integer
-                    example: 1
-
-  /alerts/{alertId}/read:
-    put:
-      summary: Đánh dấu cảnh báo đã đọc
-      tags: [Alert]
-      parameters:
-        - name: alertId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Đã đánh dấu cảnh báo là đã đọc
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: Đã đánh dấu cảnh báo là đã đọc
-                  alertId:
-                    type: string
-                    example: alert-001
-        '404':
-          description: Không tìm thấy cảnh báo
-          
   /auth/register:
     post:
       summary: Đăng ký tài khoản
       tags: [Auth]
+      security: []
       requestBody:
         required: true
         content:
@@ -69,25 +41,49 @@ paths:
               type: object
               required: [email, password]
               properties:
-                email:
-                  type: string
-                  format: email
-                password:
-                  type: string
-                  minLength: 8
+                email: { type: string, format: email, example: nguoidung@example.com }
+                password: { type: string, minLength: 8, example: Matkhau@123 }
+                firstName: { type: string }
+                lastName: { type: string }
       responses:
-        '201':
-          description: Đăng ký thành công
-        '400':
-          description: Dữ liệu không hợp lệ
-        '409':
-          description: Email đã tồn tại
-        '500':
-          description: Lỗi server
+        '201': { description: 'Tạo tài khoản thành công' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { description: 'Email đã được đăng ký (EMAIL_EXISTS)' }
+        '429': { $ref: '#/components/responses/TooMany' }
 
   /auth/login:
     post:
-      summary: Đăng nhập
+      summary: Đăng nhập, nhận JWT
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                remember: { type: boolean, description: true thì token hạn 7 ngày }
+      responses:
+        '200':
+          description: Đăng nhập thành công
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  expiresIn: { type: string, example: 24h }
+                  user: { type: object }
+        '401': { description: 'Sai email hoặc mật khẩu (INVALID_CREDENTIALS)' }
+        '429': { description: 'Sai quá 10 lần trong 15 phút, tạm khóa đăng nhập' }
+
+  /auth/change-password:
+    post:
+      summary: Đổi mật khẩu (các phiên đăng nhập cũ bị thu hồi)
       tags: [Auth]
       requestBody:
         required: true
@@ -95,213 +91,232 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password]
+              required: [currentPassword, newPassword, confirmPassword]
               properties:
-                email:
-                  type: string
-                password:
-                  type: string
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8 }
+                confirmPassword: { type: string }
       responses:
-        '200':
-          description: Trả về JWT token
-        '401':
-          description: Sai email hoặc mật khẩu
-  
-  /foods:
+        '200': { description: 'Đổi mật khẩu thành công, trả token mới' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout-all:
     post:
-      summary: Tạo món ăn tùy chỉnh
-      description: Người dùng đăng nhập có thể tự nhập thông tin dinh dưỡng hoặc ghép món từ các thành phần có sẵn.
-      tags: [Food]
+      summary: Đăng xuất khỏi mọi thiết bị (tăng token_version)
+      tags: [Auth]
+      responses:
+        '200': { description: 'Đã đăng xuất tất cả phiên' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/delete-account:
+    delete:
+      summary: Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu
+      tags: [Auth]
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - name
+              required: [password]
               properties:
-                name:
-                  type: string
-                  minLength: 2
-                  maxLength: 100
-                  example: Cơm gà tự làm
-                category:
-                  type: string
-                  example: Cơm
-                portionName:
-                  type: string
-                  example: bát
-                servingSize:
-                  type: number
-                  example: 300
-                calories:
-                  type: number
-                  example: 450
-                carbs:
-                  type: number
-                  example: 55
-                protein:
-                  type: number
-                  example: 25
-                fat:
-                  type: number
-                  example: 12
-                fiber:
-                  type: number
-                  example: 3
-                sugar:
-                  type: number
-                  example: 2
-                sodium:
-                  type: number
-                  example: 500
-                components:
-                  type: array
-                  description: Danh sách thành phần dùng để tự động tính dinh dưỡng. Nếu sử dụng components thì không cần nhập các trường dinh dưỡng thủ công.
-                  minItems: 1
-                  maxItems: 12
-                  items:
-                    type: object
-                    required:
-                      - foodId
-                      - grams
-                    properties:
-                      foodId:
-                        type: string
-                        format: uuid
-                      grams:
-                        type: number
-                        exclusiveMinimum: 0
-                        maximum: 3000
-                      label:
-                        type: string
+                password: { type: string }
       responses:
-        '201':
-          description: Tạo món ăn thành công
-        '400':
-          description: Dữ liệu không hợp lệ
-        '401':
-          description: Chưa đăng nhập
-        '404':
-          description: Không tìm thấy thành phần
-        '409':
-          description: Món ăn đã tồn tại
+        '200': { description: 'Đã xóa tài khoản' }
+        '401': { description: 'Sai mật khẩu hoặc chưa đăng nhập' }
 
-  /foods/search:
+  /foods:
     get:
-      summary: Tìm kiếm thực phẩm
+      summary: Danh sách món ăn và thành phần (phân trang)
       tags: [Food]
+      security: []
       parameters:
-        - name: q
-          in: query
-          required: true
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            default: 20
+        - { name: q, in: query, schema: { type: string }, description: 'Tìm theo tên, không phân biệt dấu' }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 150 } }
+        - { name: mine, in: query, schema: { type: string, enum: ['1'] }, description: Chỉ món người dùng tự thêm (cần token) }
       responses:
         '200':
-          description: Danh sách thực phẩm
-        '400':
-          description: Thiếu tham số q
-          
-  /foods/{foodId}:
-    get:
-      summary: Lấy thông tin thực phẩm
-      tags: [Food]
-      parameters:
-        - name: foodId
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        '200':
-          description: Thông tin thực phẩm
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Food'
-        '404':
-          description: Không tìm thấy món ăn
-    
-    delete:
-      summary: Xóa món ăn tùy chỉnh
-      description: Chỉ người tạo mới được xóa món của mình. Không thể xóa món đã được sử dụng trong nhật ký hoặc làm thành phần của món khác.
-      tags: [Food]
-      parameters:
-        - name: foodId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-      responses:
-        '200':
-          description: Xóa món ăn thành công
+          description: Danh sách món
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  message:
-                    type: string
-                    example: Đã xóa món "Cơm gà tự làm"
-        '400':
-          description: Mã món ăn không hợp lệ
-        '401':
-          description: Chưa đăng nhập
-        '404':
-          description: Không tìm thấy món ăn do người dùng tạo
-        '409':
-          description: Món ăn đang được sử dụng, không thể xóa
- 
-  /goals:
-    get:
-      summary: Lấy mục tiêu dinh dưỡng
-      tags: [Goal]
-      responses:
-        '200':
-          description: Mục tiêu dinh dưỡng
-
+                  foods: { type: array, items: { $ref: '#/components/schemas/Food' } }
+                  total: { type: integer }
     post:
-      summary: Cập nhật mục tiêu dinh dưỡng
-      tags: [Goal]
+      summary: Người dùng tự thêm món (nhập tay hoặc ghép từ thành phần)
+      tags: [Food]
+      description: |
+        Gửi `components` thì hệ thống tự tính: mỗi thành phần lấy giá trị trên 100 g
+        nhân số gam rồi cộng lại. Không gửi `components` thì phải nhập `calories`
+        và các chất cho một khẩu phần `servingSize`. Món tự thêm chỉ người tạo nhìn thấy.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-                - targetCalories
-                - targetCarbs
-                - targetProtein
-                - targetFat
+              required: [name]
               properties:
-                targetCalories:
-                  type: number
-                  minimum: 0
-                targetCarbs:
-                  type: number
-                  minimum: 0
-                targetProtein:
-                  type: number
-                  minimum: 0
-                targetFat:
-                  type: number
-                  minimum: 0
+                name: { type: string, minLength: 2, maxLength: 100, example: Bánh mì trứng ốp }
+                category: { type: string, default: Món tự thêm }
+                portionName: { type: string, example: ổ }
+                servingSize: { type: number, description: Gam của 1 khẩu phần (khi nhập tay) }
+                calories: { type: number, maximum: 5000 }
+                carbs: { type: number }
+                protein: { type: number }
+                fat: { type: number }
+                fiber: { type: number }
+                sugar: { type: number }
+                sodium: { type: number }
+                components:
+                  type: array
+                  minItems: 1
+                  maxItems: 12
+                  items:
+                    type: object
+                    required: [foodId, grams]
+                    properties:
+                      foodId: { type: string, format: uuid }
+                      grams: { type: number }
+                      label: { type: string }
+      responses:
+        '201': { description: 'Đã thêm món' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 'Trùng tên món đã có (DUPLICATE_NAME)' }
+
+  /foods/search:
+    get:
+      summary: Tìm món nhanh (gõ không dấu được, ví dụ "pho bo")
+      tags: [Food]
+      security: []
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        '200': { description: 'Danh sách món kèm khẩu phần và thành phần' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /foods/{foodId}:
+    parameters:
+      - { name: foodId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      summary: Chi tiết một món (khẩu phần, thành phần)
+      tags: [Food]
+      security: []
       responses:
         '200':
-          description: Cập nhật mục tiêu thành công
-        '400':
-          description: Dữ liệu không hợp lệ
-          
+          description: Thông tin món
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Food' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Xóa món do chính mình tự thêm
+      tags: [Food]
+      responses:
+        '200': { description: 'Đã xóa món' }
+        '403': { description: 'Không phải món của bạn' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'Món đang được dùng trong nhật ký (FOOD_IN_USE)' }
+
+  /diary:
+    get:
+      summary: Nhật ký một ngày, chia theo khung giờ ăn của người dùng
+      tags: [Diary]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: Mặc định hôm nay }
+        - { name: time, in: query, schema: { type: string, example: '12:30' }, description: Giờ hiện tại để chọn bữa đang diễn ra }
+      responses:
+        '200': { description: 'Các bữa trong ngày, món đã ghi, tổng calo và chất' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /diary/items:
+    post:
+      summary: Ghi một món vào bữa (tự tạo bữa nếu chưa có)
+      tags: [Diary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, slot, foodId]
+              properties:
+                date: { type: string, format: date }
+                slot: { type: string, example: lunch, description: Mã khung giờ trong lịch ăn }
+                foodId: { type: string, format: uuid }
+                portionId: { type: string, format: uuid, description: 'Khẩu phần quen thuộc (1 bát, 1 đĩa...)' }
+                servings: { type: number, default: 1 }
+                grams: { type: number, description: Nhập số gam thay cho khẩu phần }
+                time: { type: string }
+                components:
+                  type: array
+                  description: Ghi món theo từng thành phần đã chỉnh số gam
+                  items:
+                    type: object
+                    properties:
+                      foodId: { type: string, format: uuid }
+                      grams: { type: number }
+      responses:
+        '201': { description: 'Đã ghi món, trả lại nhật ký cả ngày' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: 'Không tìm thấy món hoặc thành phần (FOOD_NOT_FOUND)' }
+
+  /diary/items/{itemId}:
+    delete:
+      summary: Xóa một món khỏi bữa trong nhật ký
+      tags: [Diary]
+      parameters:
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: time, in: query, schema: { type: string } }
+      responses:
+        '200': { description: 'Đã xóa món, trả lại nhật ký cả ngày' }
+        '404': { description: 'Không tìm thấy món trong nhật ký (ITEM_NOT_FOUND)' }
+
+  /diary/copy:
+    post:
+      summary: Chép bữa hoặc cả ngày từ ngày khác (ví dụ "ăn giống hôm qua")
+      tags: [Diary]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromDate, toDate]
+              properties:
+                fromDate: { type: string, format: date }
+                toDate: { type: string, format: date }
+                slot: { type: string, description: Bỏ trống để chép cả ngày }
+                time: { type: string }
+      responses:
+        '201': { description: 'Đã chép' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /diary/recent:
+    get:
+      summary: Món ăn gần đây và món hay ăn theo bữa
+      tags: [Diary]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 12, maximum: 30 } }
+        - { name: slot, in: query, schema: { type: string } }
+      responses:
+        '200': { description: 'Danh sách món gần đây' }
+
   /meals:
+    get:
+      summary: Danh sách bữa ăn theo khoảng ngày
+      tags: [Meal]
+      parameters:
+        - { name: startDate, in: query, schema: { type: string, format: date } }
+        - { name: endDate, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { description: 'Danh sách bữa ăn kèm tổng dinh dưỡng' }
     post:
       summary: Tạo bữa ăn mới
       tags: [Meal]
@@ -313,27 +328,28 @@ paths:
               type: object
               required: [mealType, date]
               properties:
-                mealType:
-                  type: string
-                  enum: [breakfast, lunch, dinner, snack]
-                date:
-                  type: string
-                  format: date
+                mealType: { type: string, enum: [breakfast, lunch, dinner, snack] }
+                date: { type: string, format: date }
       responses:
-        '201':
-          description: Tạo thành công
+        '201': { description: 'Tạo thành công, trả mealId' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /meals/{mealId}:
+    get:
+      summary: Chi tiết một bữa ăn và các món
+      tags: [Meal]
+      parameters:
+        - { name: mealId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'Thông tin bữa ăn' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   /meals/{mealId}/items:
     post:
-      summary: Thêm món vào bữa ăn
+      summary: Thêm món vào bữa ăn theo số lượng
       tags: [Meal]
       parameters:
-        - name: mealId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+        - { name: mealId, in: path, required: true, schema: { type: string, format: uuid } }
       requestBody:
         required: true
         content:
@@ -342,34 +358,219 @@ paths:
               type: object
               required: [foodId, quantity]
               properties:
-                foodId:
-                  type: string
-                  format: uuid
-                quantity:
-                  type: number
-                unit:
-                  type: string
-                  default: g
-      
+                foodId: { type: string, format: uuid }
+                quantity: { type: number, exclusiveMinimum: true, minimum: 0 }
+                unit: { type: string, default: g }
       responses:
-        '200':
-          description: Thêm món vào bữa ăn thành công
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    example: Thêm món thành công
-                  item:
-                    type: object
-        '404':
-          description: Không tìm thấy bữa ăn hoặc món ăn
+        '201': { description: 'Thêm món thành công, có thể kèm cảnh báo vượt ngưỡng' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { description: 'Không tìm thấy bữa ăn hoặc món ăn' }
+
+  /meals/{mealId}/items/{itemId}:
+    delete:
+      summary: Xóa một món khỏi bữa ăn
+      tags: [Meal]
+      parameters:
+        - { name: mealId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'Đã xóa món khỏi bữa' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /health:
+    get:
+      summary: Hồ sơ sức khỏe và kế hoạch hiện tại (BMI, BMR, TDEE, calo mục tiêu, lịch ăn)
+      tags: [Health]
+      responses:
+        '200': { description: 'Hồ sơ và kết quả tính, kèm lịch sử cân nặng' }
+
+  /health/preview:
+    post:
+      summary: Tính thử kế hoạch, chưa lưu
+      tags: [Health]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HealthInput' }
+      responses:
+        '200': { description: 'BMI, phân loại theo ngưỡng châu Á, BMR, TDEE, calo mục tiêu, chia theo bữa' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /health/plan:
+    put:
+      summary: Lưu hồ sơ và kế hoạch dinh dưỡng
+      tags: [Health]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HealthInput' }
+      responses:
+        '200': { description: 'Đã lưu, trả kế hoạch mới' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /health/weight:
+    post:
+      summary: Ghi cân nặng theo ngày
+      tags: [Health]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [weight]
+              properties:
+                weight: { type: number, minimum: 25, maximum: 300 }
+                date: { type: string, format: date }
+      responses:
+        '201': { description: 'Đã ghi cân nặng' }
+        '400': { description: 'Cân nặng hoặc ngày không hợp lệ (INVALID_WEIGHT, INVALID_DATE)' }
+
+  /profile:
+    get:
+      summary: Thông tin cá nhân
+      tags: [Profile]
+      responses:
+        '200': { description: 'Hồ sơ người dùng' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      summary: Tạo hoặc cập nhật thông tin cá nhân
+      tags: [Profile]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                firstName: { type: string }
+                lastName: { type: string }
+                phone: { type: string }
+                bio: { type: string }
+                avatarUrl: { type: string }
+                age: { type: integer }
+                gender: { type: string, enum: [male, female, other] }
+                height: { type: number }
+                weight: { type: number }
+                activityLevel: { type: string }
+                medicalConditions: { type: array, items: { type: string } }
+                allergies: { type: array, items: { type: string } }
+      responses:
+        '200': { description: 'Đã lưu' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /goals:
+    get:
+      summary: Mục tiêu dinh dưỡng hiện tại
+      tags: [Goal]
+      responses:
+        '200': { description: 'Mục tiêu (rỗng nếu chưa đặt)' }
+    post:
+      summary: Đặt mục tiêu dinh dưỡng
+      tags: [Goal]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetCalories, targetCarbs, targetProtein, targetFat]
+              properties:
+                targetCalories: { type: number }
+                targetCarbs: { type: number }
+                targetProtein: { type: number }
+                targetFat: { type: number }
+                targetFiber: { type: number }
+                targetSugar: { type: number }
+                targetSodium: { type: number }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+      responses:
+        '201': { description: 'Đã lưu mục tiêu' }
+        '400': { description: 'Thiếu trường bắt buộc (MISSING_FIELDS)' }
+
+  /plans:
+    get:
+      summary: Thói quen ăn uống đang theo (lộ trình) và ngày đã hoàn thành
+      tags: [Plan]
+      responses:
+        '200': { description: 'Lộ trình hiện tại hoặc null' }
+    post:
+      summary: Bắt đầu một lộ trình thói quen
+      tags: [Plan]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [balanced, vegetables, regular, tracking, custom] }
+                title: { type: string }
+                description: { type: string }
+                duration: { type: integer }
+                startDate: { type: string, format: date }
+      responses:
+        '201': { description: 'Đã tạo lộ trình' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+
+  /plans/{planId}:
+    delete:
+      summary: Hủy lộ trình
+      tags: [Plan]
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'Đã hủy' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /plans/{planId}/logs:
+    post:
+      summary: Đánh dấu hoàn thành một ngày
+      tags: [Plan]
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [completedDate]
+              properties:
+                completedDate: { type: string, format: date }
+      responses:
+        '201': { description: 'Đã đánh dấu' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /plans/{planId}/logs/{date}:
+    delete:
+      summary: Bỏ đánh dấu một ngày
+      tags: [Plan]
+      parameters:
+        - { name: planId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: 'Đã bỏ đánh dấu' }
+
+  /recommendations/meals:
+    get:
+      summary: Gợi ý "Hôm nay ăn gì" theo ngân sách calo còn lại của bữa
+      tags: [Recommendation]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: mealType, in: query, schema: { type: string, enum: [breakfast, lunch, dinner, snack] } }
+        - { name: limit, in: query, schema: { type: integer, default: 8 } }
+      responses:
+        '200': { description: 'Danh sách món xếp hạng theo độ phù hợp' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 
   /reports/generate:
     post:
-      summary: Xuất báo cáo PDF
+      summary: Tạo báo cáo dinh dưỡng theo khoảng ngày
       tags: [Report]
       requestBody:
         required: true
@@ -379,35 +580,59 @@ paths:
               type: object
               required: [startDate, endDate]
               properties:
-                startDate:
-                  type: string
-                  format: date
-                endDate:
-                  type: string
-                  format: date
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+      responses:
+        '200': { description: 'Tạo báo cáo thành công, trả reportId' }
+        '400': { description: 'Khoảng ngày không hợp lệ hoặc không có dữ liệu' }
+
+  /reports/{reportId}:
+    get:
+      summary: Xem nội dung báo cáo
+      tags: [Report]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'Tổng hợp theo ngày và trung bình' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /reports/{reportId}/pdf:
+    get:
+      summary: Tải báo cáo dạng PDF
+      tags: [Report]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         '200':
-          description: Tạo báo cáo thành công
+          description: File PDF
           content:
-           application/json:
-            schema:
-             type: object
-             properties:
-              message:
-               type: string
-              reportId:
-               type: string
-              fileUrl:
-               type: string
-               format: uri
-              startDate:
-               type: string
-               format: date
-              endDate:
-               type: string
-               format: date
-        '400':
-          description: Không có dữ liệu
+            application/pdf:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /alerts:
+    get:
+      summary: Danh sách cảnh báo vượt ngưỡng dinh dưỡng
+      tags: [Alert]
+      responses:
+        '200':
+          description: Danh sách cảnh báo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alerts: { type: array, items: { $ref: '#/components/schemas/Alert' } }
+
+  /alerts/{alertId}/read:
+    put:
+      summary: Đánh dấu cảnh báo đã đọc
+      tags: [Alert]
+      parameters:
+        - { name: alertId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: 'Đã đánh dấu' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
 components:
   securitySchemes:
@@ -415,45 +640,79 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Dữ liệu đầu vào không hợp lệ
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token hết hạn
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Không tìm thấy
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    TooMany:
+      description: Gửi quá nhiều yêu cầu (giới hạn truy cập)
   schemas:
-   Alert:
-      type: object
-      properties:
-        alertId:
-          type: string
-          example: alert-001
-        title:
-          type: string
-          example: Nhắc nhở bữa trưa
-        message:
-          type: string
-          example: Bạn chưa ghi chép bữa trưa hôm nay.
-        isRead:
-          type: boolean
-          example: false
     Food:
       type: object
       properties:
-        foodId:
-          type: string
-          format: uuid
-        name:
-          type: string
-        calories:
-          type: number
-        carbs:
-          type: number
-        protein:
-          type: number
-        fat:
-          type: number
+        foodId: { type: string, format: uuid }
+        name: { type: string, example: Phở bò }
+        category: { type: string, example: Món nước }
+        servingSize: { type: number, example: 450 }
+        calories: { type: number }
+        carbs: { type: number }
+        protein: { type: number }
+        fat: { type: number }
+        fiber: { type: number }
+        sugar: { type: number }
+        sodium: { type: number }
+        isVerified: { type: boolean }
+        isMine: { type: boolean }
+        portions:
+          type: array
+          items:
+            type: object
+            properties:
+              portionId: { type: string, format: uuid }
+              name: { type: string, example: 1 bát }
+              grams: { type: number }
+        components:
+          type: array
+          items:
+            type: object
+            properties:
+              foodId: { type: string, format: uuid }
+              name: { type: string, example: Bánh phở }
+              grams: { type: number }
+    HealthInput:
+      type: object
+      required: [age, gender, height, weight]
+      properties:
+        age: { type: integer, minimum: 10, maximum: 100 }
+        gender: { type: string, enum: [male, female, other] }
+        height: { type: number, minimum: 100, maximum: 230 }
+        weight: { type: number, minimum: 25, maximum: 300 }
+        activityLevel: { type: string, enum: [sedentary, light, moderate, active, very_active] }
+        goalType: { type: string, enum: [lose, maintain, gain] }
+        targetWeight: { type: number }
+        weeklyRate: { type: number, minimum: 0, maximum: 1 }
+        chronotype: { type: string, description: 'Nhịp sinh hoạt (giờ hành chính, ca sáng, ca đêm...)' }
+        schedule: { type: array, items: { type: object }, description: Lịch ăn tự chỉnh }
+    Alert:
+      type: object
+      properties:
+        alertId: { type: string, format: uuid }
+        alertType: { type: string, example: EXCEED_CARBS }
+        title: { type: string, example: Vượt mục tiêu Chất béo }
+        message: { type: string }
+        isRead: { type: boolean }
+        createdAt: { type: string, format: date-time }
     Error:
       type: object
       properties:
         error:
           type: object
           properties:
-            message:
-              type: string
-            code:
-              type: string
+            message: { type: string }
+            code: { type: string }
