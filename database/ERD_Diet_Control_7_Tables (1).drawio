@@ -1,47 +1,180 @@
 <mxfile host="app.diagrams.net" agent="ChatGPT">
-  <diagram id="diet-control-erd" name="ERD - Diet Control System">
-    <mxGraphModel dx="1572" dy="1868" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+  <diagram id="diet-control-erd-15" name="ERD - 15 Tables">
+    <mxGraphModel dx="1597" dy="881" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1550" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="users" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;USERS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; user_id : UUID&lt;br&gt;&lt;b&gt;UQ&lt;/b&gt; email : VARCHAR(255)&lt;br&gt;password_hash : VARCHAR(255)&lt;br&gt;created_at : TIMESTAMP" vertex="1">
-          <mxGeometry height="150" width="280" x="70" y="70" as="geometry" />
+        <mxCell id="users" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;USERS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK user_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;email, phone&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;password_hash&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;role, token_version&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;first_name, last_name&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;bio, avatar_url&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;created_at, updated_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="210" width="260" x="700" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="foods" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;FOODS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; food_id : UUID&lt;br&gt;name : VARCHAR(255)&lt;br&gt;calories : DECIMAL(10,2)&lt;br&gt;carbs : DECIMAL(10,2)&lt;br&gt;protein : DECIMAL(10,2)&lt;br&gt;fat : DECIMAL(10,2)" vertex="1">
-          <mxGeometry height="170" width="280" x="700" y="-90" as="geometry" />
+        <mxCell id="profiles" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;PROFILES&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK profile_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;age, gender, height, weight&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;activity_level&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;medical_conditions, allergies&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;goal_type, target_weight&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;weekly_rate, chronotype&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;meal_schedule, plan_start_date&lt;/div&gt;" vertex="1">
+          <mxGeometry height="260" width="270" x="40" y="360" as="geometry" />
         </mxCell>
-        <mxCell id="meals" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;MEALS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; meal_id : UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; user_id : UUID&lt;br&gt;meal_type : VARCHAR(50)&lt;br&gt;meal_date : DATE" vertex="1">
-          <mxGeometry height="135" width="280" x="280" y="330" as="geometry" />
+        <mxCell id="goals" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;GOALS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK goal_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users (UNIQUE)&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;target_calories, target_carbs&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;target_protein, target_fat&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;target_fiber, target_sugar&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;target_sodium&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;start_date, end_date&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="250" x="360" y="360" as="geometry" />
         </mxCell>
-        <mxCell id="meal_items" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;MEAL_ITEMS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; item_id : UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; meal_id : UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; food_id : UUID&lt;br&gt;quantity : DECIMAL(10,2)&lt;br&gt;unit : VARCHAR(20)" vertex="1">
-          <mxGeometry height="155" width="300" x="690" y="320" as="geometry" />
+        <mxCell id="plans" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;PLANS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK plan_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users (UNIQUE)&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;type, title, description&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;duration, start_date&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;created_at, updated_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="180" width="250" x="680" y="360" as="geometry" />
         </mxCell>
-        <mxCell id="goals" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;GOALS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; goal_id : UUID&lt;br&gt;&lt;b&gt;FK + UQ&lt;/b&gt; user_id : UUID&lt;br&gt;target_calories : DECIMAL(10,2)&lt;br&gt;target_carbs : DECIMAL(10,2)&lt;br&gt;target_protein : DECIMAL(10,2)&lt;br&gt;target_fat : DECIMAL(10,2)&lt;br&gt;updated_at : TIMESTAMP" vertex="1">
-          <mxGeometry height="185" width="300" x="60" y="522.5" as="geometry" />
+        <mxCell id="plan_logs" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;PLAN_LOGS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK log_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK plan_id → plans&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;completed_date&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;created_at&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;UNIQUE(plan_id, completed_date)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="250" x="680" y="760" as="geometry" />
         </mxCell>
-        <mxCell id="alerts" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;ALERTS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; alert_id : UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; user_id : UUID&lt;br&gt;title : VARCHAR(255)&lt;br&gt;message : TEXT&lt;br&gt;is_read : BOOLEAN&lt;br&gt;created_at : TIMESTAMP" vertex="1">
-          <mxGeometry height="170" width="300" x="1000" y="550" as="geometry" />
+        <mxCell id="foods" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;FOODS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK food_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK created_by → users (nullable)&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;name, category&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;serving_size, serving_unit&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;calories, carbs, protein, fat&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;fiber, sugar, sodium&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;is_verified, created_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="300" width="270" x="1000" y="300" as="geometry" />
         </mxCell>
-        <mxCell id="reports" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d4e1f5;strokeColor=#3d85c6;fontSize=13;align=left;verticalAlign=top;spacingTop=8;spacingLeft=10;" value="&lt;b&gt;REPORTS&lt;/b&gt;&lt;hr&gt;&lt;b&gt;PK&lt;/b&gt; report_id : UUID&lt;br&gt;&lt;b&gt;FK&lt;/b&gt; user_id : UUID&lt;br&gt;start_date : DATE&lt;br&gt;end_date : DATE&lt;br&gt;file_url : TEXT&lt;br&gt;created_at : TIMESTAMP" vertex="1">
-          <mxGeometry height="170" width="300" x="1260" y="60" as="geometry" />
+        <mxCell id="food_portions" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;FOOD_PORTIONS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK portion_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK food_id → foods&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;unit_name, grams&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;is_default, sort_order&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;UNIQUE(food_id, unit_name)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="270" x="40" y="760" as="geometry" />
         </mxCell>
-        <mxCell id="e_users_meals" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=2;" target="meals" value="1 : N">
+        <mxCell id="food_components" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;FOOD_COMPONENTS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK/FK dish_id → foods&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK/FK component_id → foods&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;grams, unit_name&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;sort_order&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;Composite PK (dish_id, component_id)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="290" x="350" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="meals" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;MEALS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK meal_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;meal_type, date, slot&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;total_calories, total_carbs&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;total_protein, total_fat&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;created_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="260" x="1340" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="meal_items" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;MEAL_ITEMS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK item_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK meal_id → meals&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK food_id → foods&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;quantity, unit&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;portion_label, created_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="180" width="270" x="1320" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="alerts" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;ALERTS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK alert_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;type, title, message&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;is_read, created_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="260" x="40" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="audit_logs" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;AUDIT_LOGS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK log_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users (nullable)&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;action_type, entity_type&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;entity_id (polymorphic)&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;timestamp, status&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="270" x="360" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="reports" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;REPORTS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK report_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;start_date, end_date&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;file_url, created_at&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="250" x="680" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="delegations" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;DELEGATIONS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK delegation_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK owner_user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK delegate_user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;permission, status&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;created_at, updated_at&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;expires_at&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;UNIQUE(owner_user_id, delegate_user_id)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="290" x="1000" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="weight_logs" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#64748b;align=left;verticalAlign=top;spacing=0;" value="&lt;div style=&quot;font-family:Arial;font-size:14px;font-weight:bold;text-align:center;padding:7px;background:#dbeafe;border-bottom:1px solid #93c5fd;&quot;&gt;WEIGHT_LOGS&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;PK log_id: UUID&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;FK user_id → users&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;log_date, weight&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;created_at&lt;/div&gt;&lt;div style=&quot;padding:3px 7px;border-top:1px solid #d0d7de;font-family:Arial;font-size:12px;&quot;&gt;UNIQUE(user_id, log_date)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="260" x="1320" y="1160" as="geometry" />
+        </mxCell>
+        <mxCell id="e100" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="profiles" value="1 : 0..1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="175" y="90" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e101" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="goals" value="1 : 0..1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_meals_items" edge="1" parent="1" source="meals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=2;" target="meal_items" value="1 : N">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e102" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="plans" value="1 : 0..1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="340" />
+              <mxPoint x="830" y="340" />
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e_foods_items" edge="1" parent="1" source="foods" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=2;" target="meal_items" value="1 : N">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e103" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" value="1 : N">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="740" y="540" as="sourcePoint" />
+            <mxPoint x="740" y="760" as="targetPoint" />
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e_users_goals" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;startArrow=ERone;strokeWidth=2;" target="goals" value="1 : 1">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e104" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="foods" value="1 : N (created_by)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1135" y="120" />
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e_users_alerts" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=2;" target="alerts" value="1 : N">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e105" edge="1" parent="1" source="foods" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="food_portions" value="1 : N">
+          <mxGeometry relative="1" x="-0.0228" as="geometry">
+            <Array as="points">
+              <mxPoint x="1110" y="680" />
+              <mxPoint x="175" y="680" />
+            </Array>
+          </mxGeometry>
         </mxCell>
-        <mxCell id="e_users_reports" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;startArrow=ERone;strokeWidth=2;" target="reports" value="1 : N">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="e106" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="food_components" value="1 : N (dish_id)">
+          <mxGeometry relative="1" x="0.1128" y="-10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="1000" y="590" as="sourcePoint" />
+            <mxPoint x="505" y="840" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e107" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;entryX=0.973;entryY=-0.011;entryDx=0;entryDy=0;entryPerimeter=0;" target="food_components" value="1 : N (component_id)">
+          <mxGeometry relative="1" x="-0.1061" as="geometry">
+            <Array as="points">
+              <mxPoint x="1135" y="620" />
+              <mxPoint x="590" y="620" />
+              <mxPoint x="590" y="757.9" />
+            </Array>
+            <mxPoint x="1135" y="600" as="sourcePoint" />
+            <mxPoint x="630" y="760" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e108" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="meals" value="1 : N">
+          <mxGeometry relative="1" x="-0.029" as="geometry">
+            <Array as="points">
+              <mxPoint x="1470" y="180" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e109" edge="1" parent="1" source="meals" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="meal_items" value="1 : N">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1520" y="680" />
+              <mxPoint x="1520" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e110" edge="1" parent="1" source="foods" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="meal_items" value="1 : N">
+          <mxGeometry relative="1" x="-0.0549" as="geometry">
+            <Array as="points">
+              <mxPoint x="1160" y="690" />
+              <mxPoint x="1455" y="690" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e111" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="alerts" value="1 : N">
+          <mxGeometry relative="1" x="0.0457" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="60" />
+              <mxPoint x="20" y="1240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e112" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="audit_logs" value="1 : N">
+          <mxGeometry relative="1" x="0.0166" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="120" />
+              <mxPoint x="340" y="1245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e113" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="reports" value="1 : N">
+          <mxGeometry relative="1" x="0.1147" as="geometry">
+            <Array as="points">
+              <mxPoint x="950" y="1235" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e114" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="delegations" value="1 : N (owner)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="990" y="145" />
+              <mxPoint x="990" y="1255" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e115" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="delegations" value="1 : N (delegate)">
+          <mxGeometry relative="1" x="0.04" as="geometry">
+            <Array as="points">
+              <mxPoint x="1310" y="90" />
+              <mxPoint x="1310" y="1255" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e116" edge="1" parent="1" source="users" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;strokeColor=#64748b;strokeWidth=1.4;fontSize=11;labelBackgroundColor=#ffffff;" target="weight_logs" value="1 : N">
+          <mxGeometry relative="1" x="0.0453" as="geometry">
+            <Array as="points">
+              <mxPoint x="1630" y="60" />
+              <mxPoint x="1630" y="1240" />
+            </Array>
+          </mxGeometry>
         </mxCell>
       </root>
     </mxGraphModel>
