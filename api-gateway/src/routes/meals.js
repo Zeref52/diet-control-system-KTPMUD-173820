@@ -119,24 +119,21 @@ async function createNutritionAlerts(client, userId, date) {
       `Ngày ${date}: Bạn đã nạp ${nutrient.total.toFixed(2)} ${nutrient.unit}, ` +
       `vượt mục tiêu ${nutrient.target.toFixed(2)} ${nutrient.unit}.`;
 
-    await client.query(
-      `INSERT INTO alerts (
-         user_id,
-         type,
-         title,
-         message,
-         is_read
-       )
-       SELECT $1, $2::varchar, $3, $4, FALSE
-       WHERE NOT EXISTS (
-         SELECT 1
-         FROM alerts
-         WHERE user_id = $1
-           AND type = $2::varchar
-           AND message = $4
-       )`,
-      [userId, nutrient.type, title, message]
+    // Mỗi chất chỉ có một cảnh báo trong ngày: đã có thì cập nhật số liệu mới
+    const updated = await client.query(
+      `UPDATE alerts
+       SET message = $4
+       WHERE user_id = $1 AND title = $2 AND message LIKE $3`,
+      [userId, title, `Ngày ${date}:%`, message]
     );
+
+    if (updated.rowCount === 0) {
+      await client.query(
+        `INSERT INTO alerts (user_id, type, title, message, is_read)
+         VALUES ($1, $2, $3, $4, FALSE)`,
+        [userId, nutrient.type, title, message]
+      );
+    }
   }
 }
 

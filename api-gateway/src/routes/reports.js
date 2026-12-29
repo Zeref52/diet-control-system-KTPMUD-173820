@@ -244,41 +244,41 @@ router.get('/:reportId/pdf', async (req, res) => {
     doc.font(FONT_PATH);
 
     doc.fontSize(20)
-      .text('BAO CAO DINH DUONG', { align: 'center' });
+      .text('BÁO CÁO DINH DƯỠNG', { align: 'center' });
 
     doc.moveDown();
 
     doc.fontSize(12)
-      .text(`Tu ngay: ${startDate}`)
-      .text(`Den ngay: ${endDate}`)
-      .text(`Ma bao cao: ${reportId}`);
+      .text(`Từ ngày: ${startDate}`)
+      .text(`Đến ngày: ${endDate}`)
+      .text(`Mã báo cáo: ${reportId}`);
 
     doc.moveDown();
 
-    doc.fontSize(16).text('TONG QUAN DINH DUONG');
+    doc.fontSize(16).text('TỔNG QUAN DINH DƯỠNG');
     doc.moveDown(0.5);
 
     doc.fontSize(12)
-      .text(`Tong so bua an: ${data.totalMeals}`)
-      .text(`Tong calories: ${data.nutrition.calories} kcal`)
-      .text(`Carbohydrate: ${data.nutrition.carbs} g`)
-      .text(`Protein: ${data.nutrition.protein} g`)
-      .text(`Chat beo: ${data.nutrition.fat} g`);
+      .text(`Tổng số bữa ăn: ${data.totalMeals}`)
+      .text(`Tổng calo: ${data.nutrition.calories} kcal`)
+      .text(`Tinh bột: ${data.nutrition.carbs} g`)
+      .text(`Đạm: ${data.nutrition.protein} g`)
+      .text(`Chất béo: ${data.nutrition.fat} g`);
 
     doc.moveDown();
 
-    doc.fontSize(16).text('MUC TIEU DINH DUONG');
+    doc.fontSize(16).text('MỤC TIÊU DINH DƯỠNG MỖI NGÀY');
 
     doc.moveDown(0.5);
 
     if (data.goals) {
       doc.fontSize(12)
-        .text(`Calories: ${data.goals.calories} kcal`)
-        .text(`Carbohydrate: ${data.goals.carbs} g`)
-        .text(`Protein: ${data.goals.protein} g`)
-        .text(`Chat beo: ${data.goals.fat} g`);
+        .text(`Calo: ${data.goals.calories} kcal`)
+        .text(`Tinh bột: ${data.goals.carbs} g`)
+        .text(`Đạm: ${data.goals.protein} g`)
+        .text(`Chất béo: ${data.goals.fat} g`);
     } else {
-      doc.fontSize(12).text('Chua thiet lap muc tieu dinh duong.');
+      doc.fontSize(12).text('Chưa thiết lập mục tiêu dinh dưỡng.');
     }
 
     doc.end();
