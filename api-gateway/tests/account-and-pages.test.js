@@ -254,4 +254,23 @@ describe('Hôm nay ăn gì, danh sách món, cảnh báo', () => {
     const read = await request(app).put(`/api/alerts/${alertId}/read`).set(auth());
     expect(read.status).toBe(200);
   });
+
+  test('TC-ALT-2: ghi thêm món sau khi đã vượt -> cập nhật cảnh báo cũ, không sinh cảnh báo trùng', async () => {
+    const s = await request(app).get('/api/foods/search').query({ q: 'Phở bò' }).set(auth());
+    const id = s.body.results[0].foodId;
+    const add = () => request(app).post('/api/diary/items').set(auth()).send({ date: DATE, slot: 'dinner', foodId: id });
+    const calorieAlerts = async () => {
+      const res = await request(app).get('/api/alerts').set(auth());
+      return (res.body.alerts || res.body).filter((a) => a.title === 'Vượt mục tiêu Calo' && a.message.startsWith(`Ngày ${DATE}:`));
+    };
+
+    await add();
+    const before = await calorieAlerts();
+    await add();
+    const after = await calorieAlerts();
+
+    expect(before).toHaveLength(1);
+    expect(after).toHaveLength(1);
+    expect(after[0].message).not.toBe(before[0].message);
+  });
 });
