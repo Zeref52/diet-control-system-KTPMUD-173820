@@ -155,6 +155,14 @@ describe('Thói quen ăn uống /api/plans', () => {
     expect(planId).toBeTruthy();
   });
 
+  test('TC-PLN-6: ngày bắt đầu trả về dạng YYYY-MM-DD (lỗi "Ngày NaN" ở trang Thói quen)', async () => {
+    const created = await request(app).post('/api/plans').set(auth())
+      .send({ type: 'vegetables', title: 'Thêm rau', description: 'Mỗi bữa có rau', duration: 14, startDate: DATE });
+    expect(created.body.plan.startDate).toBe(DATE);
+    const list = await request(app).get('/api/plans').set(auth());
+    expect(list.body.plan.startDate).toBe(DATE);
+  });
+
   test('TC-PLN-3: dữ liệu sai -> 400', async () => {
     const bad = [
       { type: 'abc', title: 'a', description: 'b', duration: 7, startDate: DATE },

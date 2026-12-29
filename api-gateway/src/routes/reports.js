@@ -206,13 +206,8 @@ router.get('/:reportId/pdf', async (req, res) => {
 
     const report = result.rows[0];
 
-    const startDate = report.start_date instanceof Date
-      ? report.start_date.toISOString().slice(0, 10)
-      : String(report.start_date).slice(0, 10);
-
-    const endDate = report.end_date instanceof Date
-      ? report.end_date.toISOString().slice(0, 10)
-      : String(report.end_date).slice(0, 10);
+    const startDate = report.start_date;
+    const endDate = report.end_date;
 
     const data = await getReportData(userId, startDate, endDate);
 
@@ -345,8 +340,8 @@ router.get('/:reportId', async (req, res) => {
 
     const reportData = await getReportData(
       userId,
-      report.start_date.toISOString().slice(0, 10),
-      report.end_date.toISOString().slice(0, 10)
+      report.start_date,
+      report.end_date
     );
 
     return res.status(200).json({
