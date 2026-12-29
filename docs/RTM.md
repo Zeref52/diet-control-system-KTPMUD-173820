@@ -1,6 +1,6 @@
 # Bảng truy vết yêu cầu (RTM)
 
-Cập nhật 29/12/2026 theo mã nguồn trên nhánh `main`. Trong 24 yêu cầu chức năng có 8 đạt, 10 làm được một phần, 6 chưa làm.
+Cập nhật 30/12/2026 theo mã nguồn trên nhánh `main`. Trong 24 yêu cầu chức năng có 8 đạt, 10 làm được một phần, 6 chưa làm.
 
 - Ưu tiên theo MoSCoW: Must (bắt buộc), Should (nên có), Could (có thì tốt).
 - Mã `TC-...` là tên ca test trong `api-gateway/tests/`, chạy bằng `npm test`.
@@ -39,11 +39,11 @@ Cập nhật 29/12/2026 theo mã nguồn trên nhánh `main`. Trong 24 yêu cầ
 
 | Mã | Yêu cầu | Ưu tiên | Kiểm thử, minh chứng | Trạng thái |
 |---|---|---|---|---|
-| NFR-01 | Tìm món không quá 200 ms | Should | TC đo tải bằng autocannon, mục 7.6 | **Đạt**: đo trên máy cục bộ |
-| NFR-02 | Tải trang không quá 2 giây | Should | Đo trên bản online, mục 7.6 | **Một phần**: đạt khi máy chủ đang chạy; lần mở đầu có thể chờ vài giây |
+| NFR-01 | Tìm món không quá 200 ms | Should | đo online 29/12, N = 30: trung vị 99 ms, p95 134 ms; máy cục bộ 7,6 ms | **Đạt** |
+| NFR-02 | Tải trang không quá 2 giây | Should | đo online 29/12, N = 30: tệp HTML trung vị 44 ms | **Một phần**: chưa đo tải trọn trang; lần mở đầu khoảng 2,7 giây |
 | NFR-03 | 10.000 người dùng đồng thời | Could | - | **Chưa làm**: chưa đo ở mức này |
 | NFR-04, 05 | Sẵn sàng 99,9%, sao lưu hằng ngày | Could | - | **Chưa làm**: gói miễn phí, chưa theo dõi uptime, chưa đặt lịch sao lưu |
-| NFR-07 | Băm mật khẩu bằng bcrypt | Must | TC-01b-6 | **Đạt** |
+| NFR-07 | Băm mật khẩu bằng bcrypt, chi phí từ 12 | Must | TC-01b-6 | **Một phần**: đang dùng 10 vòng để đăng nhập nhanh trên gói miễn phí |
 | NFR-08 | Kết nối HTTPS | Must | Vercel cấp chứng chỉ; vercel.json | **Đạt**: chưa kiểm tra riêng phiên bản TLS |
 | NFR-10 | Mã hóa dữ liệu lưu trữ | Should | - | **Một phần**: dựa vào mã hóa ổ đĩa của Neon, ứng dụng không tự mã hóa |
 | NFR-11, 13 | Giao diện tiếng Việt, chữ lớn, tương phản cao | Should | Ảnh chụp mục 6.7 | **Một phần**: có tiếng Việt, nền tối; chưa có nút chỉnh cỡ chữ |

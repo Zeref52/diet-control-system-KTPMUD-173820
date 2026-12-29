@@ -220,9 +220,8 @@ paths:
       tags: [Food]
       responses:
         '200': { description: 'Đã xóa món' }
-        '403': { description: 'Không phải món của bạn' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { description: 'Món đang được dùng trong nhật ký (FOOD_IN_USE)' }
+        '404': { description: 'Không có món này trong danh sách món bạn tự thêm (món của người khác cũng trả 404 để không lộ thông tin)' }
+        '409': { description: 'Món đang có trong nhật ký hoặc là thành phần của món khác (FOOD_IN_USE)' }
 
   /diary:
     get:
@@ -506,7 +505,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [type]
+              required: [type, title, description]
               properties:
                 type: { type: string, enum: [balanced, vegetables, regular, tracking, custom] }
                 title: { type: string }

@@ -39,46 +39,46 @@ The global rate limiter was excluded from `/health` to support monitoring. Rate 
 - **Framework:** Jest
 - **HTTP testing:** Supertest
 - **Database:** PostgreSQL
-- **Execution:** GitHub Actions
-- **Latest verified commit:** `c1b1894`
-- **Run date:** December 16, 2026
+- **Execution:** `npm test` (Node.js 22, PostgreSQL 16, TZ Asia/Ho_Chi_Minh)
+- **Run date:** December 29, 2026
 
 ### 2.2. Test Results
 
 | Metric | Result |
 |---|---:|
-| Test suites passed | 6/6 |
-| Tests passed | 96/96 |
+| Test suites passed | 7/7 |
+| Tests passed | 105/105 |
 | Tests failed | 0 |
-| Statements coverage | 80.96% |
-| Branches coverage | 74.59% |
-| Functions coverage | 88.07% |
-| Lines coverage | 81.64% |
+| Statements coverage | 82.19% |
+| Branches coverage | 76.27% |
+| Functions coverage | 89.40% |
+| Lines coverage | 82.88% |
 
 **Test suites:**
 
 | Test file | Tests |
 |---|---:|
-| account-and-pages.test.js | 23 |
+| account-and-pages.test.js | 25 |
 | components.test.js | 6 |
 | custom-foods.test.js | 7 |
-| integration.test.js | 20 |
+| data-isolation.test.js | 6 |
+| integration.test.js | 21 |
 | nutrition.unit.test.js | 18 |
 | personal-plan.test.js | 22 |
-| **Total** | **96** |
+| **Total** | **105** |
 
 **Conclusion:**
 
-All 96 automated backend tests passed across 6 test suites. The backend achieved 81.64% line coverage and 80.96% statement coverage.
+All 105 automated backend tests passed across 7 test suites. The backend achieved 82.88% line coverage and 82.19% statement coverage.
 
 ### 2.3. CI Verification
 
 - **Platform:** GitHub Actions
-- **Workflow run:** [Backend and Frontend CI](https://github.com/Zeref52/diet-control-system-KTPMUD-173820/actions/runs/49707550130)
+- **Workflow runs:** https://github.com/Zeref52/diet-control-system-KTPMUD-173820/actions
 - **Backend job:** Success
 - **Frontend job:** Success
 
-The CI workflow completed successfully for the verified commit.
+The same tests run on every Pull Request with PostgreSQL 16.
 
 ## 3. Security Testing
 
@@ -88,6 +88,7 @@ The CI workflow completed successfully for the verified commit.
 |---|---|---|---|
 | Request without token | 401 UNAUTHORIZED | UNAUTHORIZED | PASS |
 | Request with invalid token | 401 INVALID_TOKEN | INVALID_TOKEN | PASS |
+| Request with a revoked token (password changed) | 401 SESSION_REVOKED | SESSION_REVOKED | PASS |
 | Request with valid token | 200 OK | 200 OK | PASS |
 
 ### 3.2. Authorization and Database Access
@@ -108,12 +109,12 @@ The CI workflow completed successfully for the verified commit.
 ## 5. Overall Assessment
 
 - API health check benchmark completed successfully.
-- All 96 automated backend tests passed.
-- Backend line coverage reached 81.64%.
+- All 105 automated backend tests passed.
+- Backend line coverage reached 82.88%.
 - GitHub Actions CI completed successfully.
 - Tested JWT authentication and authorization scenarios passed.
 - Demo account was prepared for application demonstration.
 
 **Overall result:** PASS for the verified automated test run and the security scenarios listed in this report.
 
-**Verification note:** Automated test and coverage figures correspond to the GitHub Actions run on December 16, 2026. They should not be interpreted as results from a new test execution on the report editing date.
+**Verification note:** Automated test and coverage figures come from the run on December 29, 2026. The previous version of this report recorded 96 tests on December 16, 2026.
