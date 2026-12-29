@@ -51,6 +51,7 @@ diet-control-system-KTPMUD-173820/
 │   ├── schema.sql
 │   └── seed.sql
 ├── docs/
+├── scripts/           # lệnh setup, start, test; nạp dữ liệu demo; đo tốc độ
 ├── wireframes/
 ├── docker-compose.yml
 ├── vercel.json
@@ -69,6 +70,31 @@ Cần cài đặt:
 - Docker Desktop hoặc Docker Engine
 
 ## 5. Cài đặt và chạy dự án local
+
+### Cách nhanh
+
+Điều kiện: Node.js 22 trở lên, npm, Docker Desktop đang mở (để chạy PostgreSQL 16).
+
+```bash
+git clone https://github.com/Zeref52/diet-control-system-KTPMUD-173820.git
+cd diet-control-system-KTPMUD-173820
+
+npm run setup      # cài thư viện, tạo file .env, dựng CSDL, nạp 176 thực phẩm
+npm start          # chạy API và giao diện cùng lúc
+npm test           # chạy test backend trên CSDL riêng diet_control_test
+```
+
+| Địa chỉ | Nội dung |
+|---|---|
+| http://localhost:5173 | Giao diện web |
+| http://localhost:3000/health | Kiểm tra API, trả `{"status":"ok"}` |
+
+- `npm run setup` tự sinh mật khẩu CSDL và `JWT_SECRET` riêng cho mỗi máy, ghi cùng lúc vào `.env` và `api-gateway/.env` nên hai nơi luôn khớp nhau.
+- Máy đã có sẵn PostgreSQL thì tạo `api-gateway/.env` theo `api-gateway/.env.example`, rồi chạy `npm run setup -- --no-docker`.
+- Muốn có dữ liệu thử: khi ứng dụng đang chạy, mở terminal khác và chạy `node scripts/seed-demo.mjs`. Lệnh này tạo tài khoản demo giả lập kèm nhật ký 7 ngày gần nhất.
+- Đo tốc độ bản online: `node scripts/do-toc-do.mjs https://dietcare-n05.vercel.app`.
+
+Các bước dưới đây là cách làm tay từng phần.
 
 ### Bước 1: Clone repository
 
@@ -221,11 +247,13 @@ Các API yêu cầu đăng nhập sử dụng JWT Bearer Token.
 
 ## 7. Kiểm thử
 
-Tại thư mục `api-gateway`, chạy:
+Tại thư mục gốc:
 
 ```bash
 npm test
 ```
+
+Test cần xóa dữ liệu người dùng giữa các lần chạy, nên lệnh này tự tạo và dùng CSDL riêng `diet_control_test`, không đụng tới dữ liệu đang chạy thử.
 
 Lệnh này chạy Jest và tạo báo cáo Coverage.
 

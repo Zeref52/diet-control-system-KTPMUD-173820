@@ -7,9 +7,11 @@
     "node": "22.x"
   },
   "scripts": {
+    "setup": "node scripts/dietcare.mjs setup",
+    "start": "node scripts/dietcare.mjs start",
+    "test": "node scripts/dietcare.mjs test",
     "dev:api": "npm --prefix api-gateway run dev",
     "dev:web": "npm --prefix frontend run dev",
-    "test": "npm --prefix api-gateway test",
     "build": "npm --prefix frontend run build",
     "db:setup": "node api-gateway/src/db/migrate.js"
   },
