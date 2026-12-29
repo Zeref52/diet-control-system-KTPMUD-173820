@@ -175,6 +175,14 @@ describe('Mục tiêu, cảnh báo, báo cáo (FR-10, FR-11, FR-12)', () => {
     expect(res.body.data.nutrition.calories).toBeCloseTo(675, 1);
   });
 
+  test('TC-12-3: Xem lại báo cáo giữ nguyên khoảng ngày và tổng calo, không lùi một ngày khi máy chủ ở múi giờ +7', async () => {
+    const created = await request(app).post('/api/reports/generate').set(auth(token)).send({ startDate: '2026-12-04', endDate: '2026-12-04' });
+    const again = await request(app).get(`/api/reports/${created.body.reportId}`).set(auth(token));
+    expect(again.body.startDate).toBe('2026-12-04');
+    expect(again.body.endDate).toBe('2026-12-04');
+    expect(again.body.data).toEqual(created.body.data);
+  });
+
   test('TC-12-2: Tải báo cáo dạng PDF', async () => {
     const gen = await request(app).post('/api/reports/generate').set(auth(token)).send({ startDate: '2026-11-28', endDate: '2026-12-04' });
     const res = await request(app).get(gen.body.reportUrl).set(auth(token));

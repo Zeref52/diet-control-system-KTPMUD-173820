@@ -2,7 +2,11 @@
 
 require('dotenv').config();
 
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// Cột DATE giữ nguyên chuỗi 'YYYY-MM-DD'. Mặc định pg đổi thành đối tượng Date theo múi giờ máy chủ,
+// làm trang Thói quen hiện "Ngày NaN" và báo cáo lùi một ngày khi chạy ở múi giờ +7.
+types.setTypeParser(types.builtins.DATE, (value) => value);
 
 /**
  * Kết nối PostgreSQL.
